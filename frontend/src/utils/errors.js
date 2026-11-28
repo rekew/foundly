@@ -6,7 +6,9 @@ export function getErrorMessage(error, fallback = 'Something went wrong') {
   if (Array.isArray(detail) && detail.length > 0) {
     const first = detail[0]
     const field = Array.isArray(first.loc) ? first.loc.at(-1) : null
-    return field && field !== 'body' ? `${field}: ${first.msg}` : first.msg
+    // Pydantic prefixes custom validator messages with "Value error, ".
+    const msg = String(first.msg).replace(/^Value error, /, '')
+    return field && field !== 'body' ? `${field}: ${msg}` : msg
   }
 
   if (error.code === 'NETWORK_ERROR') {

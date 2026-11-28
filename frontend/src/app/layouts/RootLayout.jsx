@@ -25,13 +25,14 @@ export function RootLayout() {
   const logout = useLogout()
   const navigate = useNavigate()
 
-  const onLogout = () =>
+  // Leave the current page first: if it's protected, clearing the session
+  // while still on it would bounce to the login form instead of home.
+  const onLogout = () => {
+    navigate('/')
     logout.mutate(undefined, {
-      onSettled: () => {
-        toast.success('Logged out')
-        navigate('/')
-      },
+      onSettled: () => toast.success('Logged out'),
     })
+  }
 
   return (
     <div className="flex min-h-svh flex-col">

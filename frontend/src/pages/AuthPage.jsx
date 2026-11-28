@@ -2,9 +2,9 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 
 import { toast } from 'sonner'
 
+import { Spinner } from '../components/ui/Spinner'
 import { AuthForm } from '../features/auth/AuthForm'
 import { useCurrentUser, useLogin, useRegister } from '../features/auth/queries'
-import { getErrorMessage } from '../utils/errors'
 
 function safeNext(value) {
   return value && value.startsWith('/') && !value.startsWith('//') ? value : '/'
@@ -15,21 +15,22 @@ export function AuthPage({ mode }) {
   const [searchParams] = useSearchParams()
   const next = safeNext(searchParams.get('next'))
   const navigate = useNavigate()
-  const { user } = useCurrentUser()
+  const { user, isLoading } = useCurrentUser()
   const login = useLogin()
   const registerUser = useRegister()
   const mutation = isRegister ? registerUser : login
 
+  // While the saved session is being checked, don't flash the form at
+  // someone who is already signed in.
+  if (isLoading) return <Spinner label="Checking your session…" />
   if (user && !mutation.isPending) return <Navigate to={next} replace />
 
-  const onSubmit = (credentials) =>
-    mutation.mutate(credentials, {
-      onSuccess: () => {
-        toast.success(isRegister ? 'Welcome to Foundly!' : 'Welcome back!')
-        navigate(next, { replace: true })
-      },
-      onError: (error) => toast.error(getErrorMessage(error)),
-    })
+  // Errors are shown inside the form (AuthForm maps them to fields).
+  const onSubmit = async (credentials) => {
+    await mutation.mutateAsync(credentials)
+    toast.success(isRegister ? 'Welcome to Foundly!' : 'Welcome back!')
+    navigate(next, { replace: true })
+  }
 
   const switchTo = `${isRegister ? '/login' : '/register'}${
     next !== '/' ? `?next=${encodeURIComponent(next)}` : ''
