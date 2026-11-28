@@ -22,11 +22,8 @@ import { useCurrentUser } from '../features/auth/queries'
 import { ClaimForm } from '../features/claims/ClaimForm'
 import { ClaimStatusBadge } from '../features/claims/ClaimStatusBadge'
 import { ItemClaimsPanel } from '../features/claims/ItemClaimsPanel'
-import {
-  claimKeys,
-  useMyClaims,
-  useWithdrawClaim,
-} from '../features/claims/queries'
+import { claimKeys } from '../features/claims/queries'
+import { useItemClaim } from '../features/claims/useItemClaim'
 import { getCategory } from '../features/items/categories'
 import { ItemImage } from '../features/items/ItemImage'
 import { ItemStatusBadge } from '../features/items/ItemStatusBadge'
@@ -47,11 +44,11 @@ function Panel({ title, children }) {
   )
 }
 
-function ClaimantPanel({ item, user }) {
-  const myClaims = useMyClaims({ enabled: Boolean(user) })
-  const withdraw = useWithdrawClaim()
+function ClaimantPanel({ item }) {
+  const claim = useItemClaim(item)
+  const { activeClaim } = claim
 
-  if (!user) {
+  if (claim.state === 'guest') {
     return (
       <Panel title="Is this yours?">
         <p className="mb-4 text-sm text-muted">
@@ -67,51 +64,51 @@ function ClaimantPanel({ item, user }) {
     )
   }
 
-  if (myClaims.isPending) return <Spinner />
+  if (claim.state === 'loading') return <Spinner />
+  if (claim.state === 'error') {
+    return <ErrorState error={claim.error} onRetry={claim.retry} />
+  }
 
-  const claims = (myClaims.data ?? []).filter((c) => c.item_id === item.id)
-  const active = claims.find((c) => c.status !== 'rejected')
-
-  if (active) {
+  if (claim.state === 'active') {
     return (
       <Panel title="Your claim">
         <div className="mb-3 flex items-center justify-between">
-          <ClaimStatusBadge status={active.status} />
+          <ClaimStatusBadge status={activeClaim.status} />
           <span className="text-xs text-muted">
-            {formatDateTime(active.created_at)}
+            {formatDateTime(activeClaim.created_at)}
           </span>
         </div>
         <p className="whitespace-pre-line rounded-lg bg-canvas p-3 text-sm">
-          {active.message}
+          {activeClaim.message}
         </p>
-        {active.status === 'approved' && active.finder_email && (
+        {activeClaim.status === 'approved' && activeClaim.finder_email && (
           <div className="mt-4 rounded-lg bg-emerald-50 p-4 text-sm text-emerald-900">
             <p className="font-medium">
               Good news! The finder approved your claim.
             </p>
             <p className="mt-1">Contact them to arrange the hand-over:</p>
             <a
-              href={`mailto:${active.finder_email}?subject=${encodeURIComponent(
+              href={`mailto:${activeClaim.finder_email}?subject=${encodeURIComponent(
                 `Foundly: ${item.title}`,
               )}`}
               className="mt-2 inline-flex items-center gap-1.5 font-medium text-emerald-800 underline"
             >
               <Mail className="size-4" aria-hidden />
-              {active.finder_email}
+              {activeClaim.finder_email}
             </a>
           </div>
         )}
-        {active.status === 'pending' && (
+        {claim.canWithdraw && (
           <Button
             variant="ghost"
             size="sm"
             className="mt-3"
-            loading={withdraw.isPending}
+            loading={claim.isWithdrawing}
             onClick={() =>
-              withdraw.mutate(active.id, {
-                onSuccess: () => toast.success('Claim withdrawn'),
-                onError: (error) => toast.error(getErrorMessage(error)),
-              })
+              claim.withdraw().then(
+                () => toast.success('Claim withdrawn'),
+                (error) => toast.error(getErrorMessage(error)),
+              )
             }
           >
             Withdraw claim
@@ -121,7 +118,7 @@ function ClaimantPanel({ item, user }) {
     )
   }
 
-  if (item.status !== 'open') {
+  if (claim.state === 'closed') {
     return (
       <Panel>
         <p className="text-sm text-muted">
@@ -133,13 +130,27 @@ function ClaimantPanel({ item, user }) {
 
   return (
     <Panel title="Is this yours?">
-      {claims.length > 0 && (
+      {claim.hasRejectedClaim && (
         <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
           Your previous claim wasn't approved. You can try again with more
           details.
         </p>
       )}
-      <ClaimForm itemId={item.id} />
+      <ClaimForm
+        submitting={claim.isSubmitting}
+        onSubmit={(message) =>
+          claim.submit(message).then(
+            () => {
+              toast.success('Claim sent. The finder will review it.')
+              return true
+            },
+            (error) => {
+              toast.error(getErrorMessage(error))
+              return false
+            },
+          )
+        }
+      />
     </Panel>
   )
 }
@@ -233,7 +244,7 @@ export function ItemPage() {
   const { user } = useCurrentUser()
   const item = useItem(id)
 
-  if (item.isPending) return <Spinner />
+  if (item.isLoading) return <Spinner />
   if (item.isError) {
     return item.error?.status === 404 ? (
       <EmptyState
@@ -247,7 +258,7 @@ export function ItemPage() {
         It may have been removed by the person who found it.
       </EmptyState>
     ) : (
-      <ErrorState error={item.error} onRetry={item.refetch} />
+      <ErrorState error={item.error} onRetry={item.retry} />
     )
   }
 
@@ -313,7 +324,7 @@ export function ItemPage() {
           {isFinder ? (
             <FinderPanel item={data} />
           ) : (
-            <ClaimantPanel item={data} user={user} />
+            <ClaimantPanel item={data} />
           )}
         </aside>
       </div>

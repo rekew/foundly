@@ -1,12 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { toast } from 'sonner'
 import { z } from 'zod'
 
 import { Button } from '../../components/ui/Button'
 import { Field, Textarea } from '../../components/ui/Field'
-import { getErrorMessage } from '../../utils/errors'
-import { useCreateClaim } from './queries'
 
 const schema = z.object({
   message: z
@@ -16,8 +13,11 @@ const schema = z.object({
     .max(2000),
 })
 
-export function ClaimForm({ itemId }) {
-  const createClaim = useCreateClaim(itemId)
+/**
+ * `onSubmit(message)` should resolve to `true` when the claim was sent, so the
+ * form can clear itself; feedback (toasts) is the caller's job.
+ */
+export function ClaimForm({ onSubmit, submitting }) {
   const {
     register,
     handleSubmit,
@@ -25,17 +25,12 @@ export function ClaimForm({ itemId }) {
     formState: { errors },
   } = useForm({ resolver: zodResolver(schema), defaultValues: { message: '' } })
 
-  const onSubmit = (values) =>
-    createClaim.mutate(values, {
-      onSuccess: () => {
-        reset()
-        toast.success('Claim sent. The finder will review it.')
-      },
-      onError: (error) => toast.error(getErrorMessage(error)),
-    })
+  const submit = async ({ message }) => {
+    if (await onSubmit(message)) reset()
+  }
 
   return (
-    <form noValidate onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form noValidate onSubmit={handleSubmit(submit)} className="space-y-4">
       <Field
         label="Why is this yours?"
         error={errors.message?.message}
@@ -43,7 +38,7 @@ export function ClaimForm({ itemId }) {
       >
         {(a11y) => <Textarea {...a11y} rows={4} {...register('message')} />}
       </Field>
-      <Button type="submit" loading={createClaim.isPending} className="w-full">
+      <Button type="submit" loading={submitting} className="w-full">
         Claim this item
       </Button>
     </form>

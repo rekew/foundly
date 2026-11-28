@@ -1,10 +1,10 @@
 import {
   keepPreviousData,
   useMutation,
-  useQuery,
   useQueryClient,
 } from '@tanstack/react-query'
 
+import { useFetch } from '../../hooks/useFetch'
 import * as itemsService from '../../services/items.service'
 
 export const itemKeys = {
@@ -15,7 +15,7 @@ export const itemKeys = {
 }
 
 export function useItems(params) {
-  return useQuery({
+  return useFetch({
     queryKey: itemKeys.list(params),
     queryFn: ({ signal }) => itemsService.listItems({ ...params, signal }),
     placeholderData: keepPreviousData,
@@ -23,7 +23,7 @@ export function useItems(params) {
 }
 
 export function useMyItems({ enabled = true } = {}) {
-  return useQuery({
+  return useFetch({
     queryKey: itemKeys.mine(),
     queryFn: ({ signal }) => itemsService.listMyItems({ signal }),
     enabled,
@@ -31,7 +31,7 @@ export function useMyItems({ enabled = true } = {}) {
 }
 
 export function useItem(id) {
-  return useQuery({
+  return useFetch({
     queryKey: itemKeys.detail(id),
     queryFn: ({ signal }) => itemsService.getItemById(id, { signal }),
     retry: (count, error) => error?.status !== 404 && count < 2,

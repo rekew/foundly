@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 
+import { useFetch } from '../../hooks/useFetch'
 import * as claimsService from '../../services/claims.service'
 import { itemKeys } from '../items/queries'
 
@@ -9,7 +10,7 @@ export const claimKeys = {
 }
 
 export function useMyClaims({ enabled = true } = {}) {
-  return useQuery({
+  return useFetch({
     queryKey: claimKeys.mine(),
     queryFn: ({ signal }) => claimsService.listMyClaims({ signal }),
     enabled,
@@ -17,7 +18,7 @@ export function useMyClaims({ enabled = true } = {}) {
 }
 
 export function useItemClaims(itemId, { enabled = true } = {}) {
-  return useQuery({
+  return useFetch({
     queryKey: claimKeys.forItem(itemId),
     queryFn: ({ signal }) => claimsService.listItemClaims(itemId, { signal }),
     enabled,
