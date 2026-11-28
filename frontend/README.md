@@ -110,19 +110,21 @@ Recovery cases have no backend yet. That service still rejects with `ContractGap
 | `src/app/layouts/`       | Root layout with header navigation                               |
 | `src/pages/`             | Route screens: browse, item detail, report/edit, auth, dashboard |
 | `src/features/auth/`     | Current-user query, login/register/logout hooks, `RequireAuth`   |
-| `src/features/items/`    | Item queries, categories, card, form                             |
+| `src/features/items/`    | Item queries, categories, card, form, filters, URL search state  |
 | `src/features/claims/`   | Claim queries, claim form, finder review panel                   |
 | `src/components/ui/`     | Buttons, inputs, badges, spinner                                 |
 | `src/components/common/` | Empty and error states                                           |
 
 | Route                 | Access      | Description                                               |
 | --------------------- | ----------- | --------------------------------------------------------- |
-| `/`                   | Public      | Search and filter found items                             |
+| `/`                   | Public      | Search, filter, sort and page found items (state in URL)  |
 | `/items/:id`          | Public      | Item details. Claim it, or review claims if you found it  |
 | `/items/new`          | Signed in   | Report a found item                                       |
 | `/items/:id/edit`     | Finder only | Edit a listing                                            |
 | `/dashboard`          | Signed in   | Items I found and my claims                               |
 | `/login`, `/register` | Public      | Authentication. Both accept `?next=` to return afterwards |
+
+The browse page keeps its search in the URL (see `src/features/items/searchParams.js`), so refresh, sharing and back/forward all work: `q`, `category`, `status` (`open` default, `returned`, `all`), `location`, `from`, `to`, `photo` (`yes`/`no`), `sort` (`found_on`, `created_at`, `title`), `order` (`asc`/`desc`), `page` and `limit` (12, 24 or 48). Defaults are left out of the URL, and invalid values fall back to them.
 
 ## Scripts
 

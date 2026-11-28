@@ -29,12 +29,27 @@ function cleanParams(params) {
   )
 }
 
-/** @returns {Promise<ItemPage>} */
-export function listItems({ q, category, status, limit, offset, signal } = {}) {
-  return apiClient.get('/items', {
-    params: cleanParams({ q, category, status, limit, offset }),
-    signal,
-  })
+/**
+ * @typedef {Object} ListItemsParams
+ * @property {string} [q]              Search in title, description and location
+ * @property {ItemCategory} [category]
+ * @property {ItemStatus} [status]
+ * @property {string} [location]       Case-insensitive "contains" match
+ * @property {string} [found_from]     YYYY-MM-DD, inclusive
+ * @property {string} [found_to]       YYYY-MM-DD, inclusive
+ * @property {boolean} [has_image]
+ * @property {'found_on'|'created_at'|'title'} [sort]   Default `found_on`
+ * @property {'asc'|'desc'} [order]    Default `desc`
+ * @property {number} [limit]          1–50, default 12
+ * @property {number} [offset]
+ */
+
+/**
+ * @param {ListItemsParams & { signal?: AbortSignal }} [params]
+ * @returns {Promise<ItemPage>}
+ */
+export function listItems({ signal, ...params } = {}) {
+  return apiClient.get('/items', { params: cleanParams(params), signal })
 }
 
 /** @returns {Promise<ItemPage>} */

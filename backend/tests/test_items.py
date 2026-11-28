@@ -117,3 +117,147 @@ async def test_cannot_reopen_item_with_approved_claim(make_client):
 
     assert (await finder.patch(url, json={"status": "open"})).status_code == 409
     assert (await finder.get(url)).json()["status"] == "returned"
+
+
+async def _seed(client, rows):
+    ids = {}
+    for row in rows:
+        res = await client.post("/items", json={**ITEM, **row})
+        assert res.status_code == 201, res.text
+        ids[row["title"]] = res.json()["id"]
+    return ids
+
+
+async def test_list_filters(make_client):
+    finder = await make_client("finder@example.com")
+    anon = await make_client()
+    today = date.today()
+    ids = await _seed(
+        finder,
+        [
+            {
+                "title": "Red umbrella",
+                "category": "other",
+                "location": "Gym hall",
+                "found_on": (today - timedelta(days=10)).isoformat(),
+            },
+            {
+                "title": "Car keys",
+                "category": "keys",
+                "location": "Main library",
+                "found_on": (today - timedelta(days=3)).isoformat(),
+                "image_url": "https://example.com/keys.jpg",
+            },
+            {
+                "title": "House keys",
+                "category": "keys",
+                "location": "Cafeteria",
+                "found_on": today.isoformat(),
+            },
+        ],
+    )
+
+    async def titles(**params):
+        res = await anon.get("/items", params=params)
+        assert res.status_code == 200, res.text
+        return sorted(i["title"] for i in res.json()["items"])
+
+    assert await titles(category="keys") == ["Car keys", "House keys"]
+    assert await titles(location="LIBRARY") == ["Car keys"]
+    assert await titles(location="100%") == []  # LIKE wildcards are escaped
+    assert await titles(has_image="true") == ["Car keys"]
+    assert await titles(has_image="false") == ["House keys", "Red umbrella"]
+    assert await titles(found_from=(today - timedelta(days=5)).isoformat()) == [
+        "Car keys",
+        "House keys",
+    ]
+    assert await titles(found_to=(today - timedelta(days=5)).isoformat()) == [
+        "Red umbrella"
+    ]
+    assert await titles(
+        found_from=(today - timedelta(days=5)).isoformat(),
+        found_to=(today - timedelta(days=1)).isoformat(),
+    ) == ["Car keys"]
+
+    # Filters combine with each other and with search.
+    assert await titles(category="keys", has_image="false", q="house") == ["House keys"]
+
+    await finder.patch(f"/items/{ids['House keys']}", json={"status": "returned"})
+    assert await titles(category="keys", status="open") == ["Car keys"]
+    assert await titles(category="keys", status="returned") == ["House keys"]
+
+
+async def test_list_sorting_and_pagination(make_client):
+    finder = await make_client("finder@example.com")
+    anon = await make_client()
+    today = date.today()
+    await _seed(
+        finder,
+        [
+            {"title": "beta", "found_on": (today - timedelta(days=1)).isoformat()},
+            {"title": "Alpha", "found_on": (today - timedelta(days=5)).isoformat()},
+            {"title": "gamma", "found_on": (today - timedelta(days=5)).isoformat()},
+            {"title": "Delta", "found_on": today.isoformat()},
+        ],
+    )
+
+    async def order(**params):
+        res = await anon.get("/items", params=params)
+        assert res.status_code == 200, res.text
+        return [i["title"] for i in res.json()["items"]]
+
+    # Default: newest found first; ties broken by newest id.
+    assert await order() == ["Delta", "beta", "gamma", "Alpha"]
+    assert await order(sort="found_on", order="asc") == [
+        "Alpha",
+        "gamma",
+        "beta",
+        "Delta",
+    ]
+    # Title sort ignores case.
+    assert await order(sort="title", order="asc") == ["Alpha", "beta", "Delta", "gamma"]
+    assert await order(sort="title", order="desc") == [
+        "gamma",
+        "Delta",
+        "beta",
+        "Alpha",
+    ]
+    assert await order(sort="created_at", order="asc") == [
+        "beta",
+        "Alpha",
+        "gamma",
+        "Delta",
+    ]
+
+    # Pages of a sorted list don't overlap and add up to the whole list.
+    page1 = (await anon.get("/items", params={"sort": "title", "limit": 3})).json()
+    page2 = (
+        await anon.get("/items", params={"sort": "title", "limit": 3, "offset": 3})
+    ).json()
+    assert page1["total"] == page2["total"] == 4
+    assert len(page1["items"]) == 3 and len(page2["items"]) == 1
+    seen = [i["id"] for i in page1["items"] + page2["items"]]
+    assert len(set(seen)) == 4
+
+
+async def test_list_rejects_bad_params(make_client):
+    anon = await make_client()
+    today = date.today()
+    bad = [
+        {"sort": "price"},
+        {"order": "sideways"},
+        {"category": "spaceship"},
+        {"status": "lost"},
+        {"has_image": "maybe"},
+        {"found_from": "yesterday"},
+        {"limit": 0},
+        {"limit": 51},
+        {"offset": -1},
+        {
+            "found_from": today.isoformat(),
+            "found_to": (today - timedelta(days=1)).isoformat(),
+        },
+    ]
+    for params in bad:
+        res = await anon.get("/items", params=params)
+        assert res.status_code == 422, (params, res.text)

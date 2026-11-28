@@ -1,4 +1,5 @@
 # Python Modules
+import enum
 from datetime import date, datetime
 from typing import Optional
 
@@ -7,6 +8,17 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
 
 # Project Modules
 from app.models.item import ItemCategory, ItemStatus
+
+
+class ItemSortField(str, enum.Enum):
+    found_on = "found_on"
+    created_at = "created_at"
+    title = "title"
+
+
+class SortOrder(str, enum.Enum):
+    asc = "asc"
+    desc = "desc"
 
 
 def _not_in_future(value: Optional[date]) -> Optional[date]:

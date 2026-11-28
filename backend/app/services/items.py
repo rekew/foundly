@@ -1,4 +1,5 @@
 # Python Modules
+from datetime import date
 from typing import Optional
 
 # Database Modules
@@ -9,12 +10,23 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.claim import Claim, ClaimStatus
 from app.models.item import Item, ItemCategory, ItemStatus
 from app.models.user import User
-from app.schemas.item import ItemCreate, ItemUpdate
+from app.schemas.item import ItemCreate, ItemSortField, ItemUpdate, SortOrder
 from app.services.errors import ConflictError, NotFoundError, PermissionDeniedError
 
 
 def _escape_like(value: str) -> str:
     return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _contains(term: str) -> str:
+    return f"%{_escape_like(term.strip().lower())}%"
+
+
+_SORT_COLUMNS = {
+    ItemSortField.found_on: Item.found_on,
+    ItemSortField.created_at: Item.created_at,
+    ItemSortField.title: func.lower(Item.title),
+}
 
 
 async def list_items(
@@ -23,13 +35,19 @@ async def list_items(
     q: Optional[str] = None,
     category: Optional[ItemCategory] = None,
     status: Optional[ItemStatus] = None,
+    location: Optional[str] = None,
+    found_from: Optional[date] = None,
+    found_to: Optional[date] = None,
+    has_image: Optional[bool] = None,
     finder_id: Optional[int] = None,
+    sort: ItemSortField = ItemSortField.found_on,
+    order: SortOrder = SortOrder.desc,
     limit: int = 12,
     offset: int = 0,
 ) -> tuple[list[Item], int]:
     conditions = []
     if q and q.strip():
-        pattern = f"%{_escape_like(q.strip().lower())}%"
+        pattern = _contains(q)
         conditions.append(
             or_(
                 func.lower(Item.title).like(pattern, escape="\\"),
@@ -41,16 +59,32 @@ async def list_items(
         conditions.append(Item.category == category)
     if status is not None:
         conditions.append(Item.status == status)
+    if location and location.strip():
+        conditions.append(
+            func.lower(Item.location).like(_contains(location), escape="\\")
+        )
+    if found_from is not None:
+        conditions.append(Item.found_on >= found_from)
+    if found_to is not None:
+        conditions.append(Item.found_on <= found_to)
+    if has_image is True:
+        conditions.append(Item.image_url.is_not(None))
+    elif has_image is False:
+        conditions.append(Item.image_url.is_(None))
     if finder_id is not None:
         conditions.append(Item.finder_id == finder_id)
 
+    column = _SORT_COLUMNS[sort]
+    # Item.id breaks ties so pages never overlap or skip rows.
+    ordering = (
+        (column.asc(), Item.id.asc())
+        if order == SortOrder.asc
+        else (column.desc(), Item.id.desc())
+    )
+
     total = await db.scalar(select(func.count(Item.id)).where(*conditions))
     result = await db.execute(
-        select(Item)
-        .where(*conditions)
-        .order_by(Item.found_on.desc(), Item.id.desc())
-        .limit(limit)
-        .offset(offset)
+        select(Item).where(*conditions).order_by(*ordering).limit(limit).offset(offset)
     )
     return list(result.scalars().all()), total or 0
 
