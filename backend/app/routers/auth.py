@@ -1,8 +1,9 @@
 # Python Modules
-from typing import Annotated
+import time
+from typing import Annotated, Optional
 
 # FastAPI Modules
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, Cookie, Depends, HTTPException, Response, status
 from fastapi.security import OAuth2PasswordRequestForm
 
 # Database Modules
@@ -10,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 # Project Modules
 from app.core.config import settings
-from app.core.security import create_access_token
+from app.core.security import create_access_token, decode_access_token
 from app.database.session import get_db
 from app.dependencies.auth import get_current_user
 from app.models.user import User
@@ -20,6 +21,30 @@ from app.services import auth as auth_service
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 COOKIE_PATH = "/"
+
+
+def set_session_cookie(response: Response, user: User) -> None:
+    """Start (or renew) a session: a signed token in an httpOnly cookie that
+    lasts as long as the token, so it survives reloads and browser restarts."""
+    response.set_cookie(
+        key=settings.cookie_name,
+        value=create_access_token(str(user.id)),
+        max_age=settings.access_token_expire_minutes * 60,
+        path=COOKIE_PATH,
+        secure=settings.cookie_secure,
+        httponly=True,
+        samesite=settings.cookie_samesite,
+    )
+
+
+def should_renew(token: Optional[str]) -> bool:
+    """Renew once over half the session length has passed, so an active user
+    is never logged out mid-use while an idle one still expires."""
+    payload = decode_access_token(token) if token else None
+    if not payload or "iat" not in payload:
+        return False
+    age = time.time() - payload["iat"]
+    return age > settings.access_token_expire_minutes * 60 / 2
 
 
 @router.post(
@@ -56,16 +81,7 @@ async def login(
             headers={"WWW-Authenticate": "Cookie"},
         )
 
-    token = create_access_token(str(user.id))
-    response.set_cookie(
-        key=settings.cookie_name,
-        value=token,
-        max_age=settings.access_token_expire_minutes * 60,
-        path=COOKIE_PATH,
-        secure=settings.cookie_secure,
-        httponly=True,
-        samesite=settings.cookie_samesite,
-    )
+    set_session_cookie(response, user)
     return user
 
 
@@ -82,6 +98,12 @@ async def logout(response: Response) -> None:
 
 @router.get("/me", response_model=UserRead)
 async def me(
+    response: Response,
     current_user: Annotated[User, Depends(get_current_user)],
+    access_token: Annotated[Optional[str], Cookie(alias=settings.cookie_name)] = None,
 ) -> User:
+    """The signed-in user. The app calls this on every load, which is also
+    where an ageing session gets renewed."""
+    if should_renew(access_token):
+        set_session_cookie(response, current_user)
     return current_user

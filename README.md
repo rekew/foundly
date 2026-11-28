@@ -71,7 +71,7 @@ pnpm install
 | `ENVIRONMENT`                 | Runtime environment                       | `development`                                                   |
 | `DATABASE_URL`                | Async PostgreSQL connection string        | `postgresql+asyncpg://postgres:postgres@localhost:5432/foundly` |
 | `SECRET_KEY`                  | Secret used to sign authentication tokens | `change-me-in-production-use-a-long-random-value`               |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | Access token lifetime in minutes          | `30`                                                            |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | Session length in minutes (renewed while in use) | `10080` (7 days)                                         |
 | `CORS_ORIGINS`                | Allowed frontend origins                  | `http://localhost:5173`                                         |
 | `COOKIE_SECURE`               | Send the auth cookie only over HTTPS      | `false`                                                         |
 | `COOKIE_SAMESITE`             | SameSite policy for the auth cookie       | `lax`                                                           |

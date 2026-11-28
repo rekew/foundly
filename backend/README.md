@@ -45,7 +45,7 @@ Copy `.env.example` to `.env` and update `DATABASE_URL` and `SECRET_KEY` for you
 | `ENVIRONMENT`                 | Runtime environment                      | `development`                                                   |
 | `DATABASE_URL`                | Async PostgreSQL connection string       | `postgresql+asyncpg://postgres:postgres@localhost:5432/foundly` |
 | `SECRET_KEY`                  | Secret used to sign JWTs                 | `change-me-in-production-use-a-long-random-value`               |
-| `ACCESS_TOKEN_EXPIRE_MINUTES` | JWT and cookie lifetime in minutes       | `30`                                                            |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` | JWT and cookie lifetime in minutes; renewed while in use | `10080` (7 days)                                |
 | `CORS_ORIGINS`                | Comma-separated allowed frontend origins | `http://localhost:5173`                                         |
 | `COOKIE_SECURE`               | Send the auth cookie only over HTTPS     | `false`                                                         |
 | `COOKIE_SAMESITE`             | SameSite policy for the auth cookie      | `lax`                                                           |
@@ -106,6 +106,10 @@ The API will be available at `http://localhost:8000`, with interactive documenta
 ## API
 
 All routes are exposed under `/api/v1`. Authentication uses a JWT stored in an httpOnly cookie named `foundly_access_token`.
+
+- **Signup rules** (`app/core/passwords.py`): a valid email (normalised to lowercase, unique), and a password of 8–128 characters with at least one number and one special character. Every broken rule is reported in the `422` response. Existing accounts can still log in with older passwords.
+- **Sessions**: login sets the cookie with `Max-Age` equal to the token lifetime, so sessions survive reloads and browser restarts. `GET /auth/me` (called on every app load) renews the cookie once a session is past half its lifetime, so active users stay signed in and idle sessions expire. Logout clears the cookie. Expired, forged or tampered tokens, and tokens for deleted users, get `401`.
+- Login returns the same `401` message for an unknown email and a wrong password.
 
 | Method | Path                    | Description                                   |
 | ------ | ----------------------- | --------------------------------------------- |

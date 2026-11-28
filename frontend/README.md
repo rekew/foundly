@@ -131,6 +131,8 @@ Feature code does not call services directly from components. It goes through Ta
 | `/reports/:id/edit`   | Owner only  | Edit a report (not once recovered)                        |
 | `/login`, `/register` | Public      | Authentication. Both accept `?next=` to return afterwards |
 
+Authentication: the signup form checks the email, a matching confirmation and the password rules (8+ characters, a number, a special character; mirrored from the backend in `features/auth/passwordRules.js`) with a live checklist, and server errors appear on the matching field or above the form. The session is checked on load (`AuthSync`) with a loading state and an error state with retry; protected routes (`RequireAuth`) redirect guests to `/login?next=…`; a `401` from any API call signs the app out.
+
 Preferences (page size, card layout) are read from a Jotai atom everywhere. Guests' preferences stay in this browser. For signed-in users the atom is a cache of their account: `PreferencesSync` loads `/me/preferences` after login (on any device) and `usePreferences().update` saves changes back, restoring the account's value if saving fails. Profile queries include the user id in their keys, so cached data never crosses accounts on a shared browser.
 
 The browse page keeps its search in the URL (see `src/features/items/searchParams.js`), so refresh, sharing and back/forward all work: `q`, `category`, `status` (`open` default, `returned`, `all`), `location`, `from`, `to`, `photo` (`yes`/`no`), `sort` (`found_on`, `created_at`, `title`), `order` (`asc`/`desc`), `page` and `limit` (12, 24 or 48). Defaults are left out of the URL, and invalid values fall back to them.
