@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 
 # Project Modules
 from app.core.config import settings
-from app.routers import auth, claims, health, items
+from app.routers import auth, claims, health, items, recovery_cases
 from app.services.errors import DomainError
 
 app = FastAPI(title=settings.app_name)
@@ -28,3 +28,4 @@ app.include_router(health.router, prefix=settings.api_v1_prefix)
 app.include_router(auth.router, prefix=settings.api_v1_prefix)
 app.include_router(items.router, prefix=settings.api_v1_prefix)
 app.include_router(claims.router, prefix=settings.api_v1_prefix)
+app.include_router(recovery_cases.router, prefix=settings.api_v1_prefix)

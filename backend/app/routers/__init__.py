@@ -1,4 +1,4 @@
 # Project Modules
-from app.routers import auth, claims, health, items
+from app.routers import auth, claims, health, items, recovery_cases
 
-__all__ = ["auth", "claims", "health", "items"]
+__all__ = ["auth", "claims", "health", "items", "recovery_cases"]

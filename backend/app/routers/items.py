@@ -23,6 +23,7 @@ from app.schemas.item import (
     ItemUpdate,
     SortOrder,
 )
+from app.schemas.recovery_case import RecoveryCaseSummary
 from app.services import claims as claims_service
 from app.services import items as items_service
 
@@ -128,7 +129,9 @@ async def create_claim(
 
 
 def to_item_claim(claim: Claim) -> ItemClaimRead:
+    case = claim.recovery_case
     return ItemClaimRead(
         **ClaimRead.model_validate(claim).model_dump(),
         claimant_email=claim.claimant.email,
+        recovery_case=RecoveryCaseSummary.model_validate(case) if case else None,
     )

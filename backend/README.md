@@ -129,6 +129,13 @@ All routes are exposed under `/api/v1`. Authentication uses a JWT stored in an h
 | `POST`   | `/api/v1/claims/{id}/approve` | Finder   | Approve a claim. Marks the item `returned` and declines other pending claims |
 | `POST`   | `/api/v1/claims/{id}/reject`  | Finder   | Decline a pending claim                                                      |
 | `DELETE` | `/api/v1/claims/{id}`         | Claimant | Withdraw a pending claim                                                     |
+| `GET`    | `/api/v1/recovery-cases`               | Owner | My lost item reports, newest first                                       |
+| `POST`   | `/api/v1/recovery-cases`               | User  | Report a lost item                                                       |
+| `GET`    | `/api/v1/recovery-cases/{id}`          | Owner | A report with its active claim and claim history                         |
+| `PATCH`  | `/api/v1/recovery-cases/{id}`          | Owner | Edit fields, or `{ "closed": true/false }` to close or reopen          |
+| `DELETE` | `/api/v1/recovery-cases/{id}`          | Owner | Delete a report. Claims filed from it stay, unlinked                     |
+| `GET`    | `/api/v1/recovery-cases/{id}/matches`  | Owner | Ranked open found items that may be it (`limit` ≤ 50, default 10)        |
+| `POST`   | `/api/v1/recovery-cases/{id}/claims`   | Owner | Claim a found item from the report with `{ item_id, message }`           |
 
 `GET /api/v1/items` query parameters (all optional, combined with AND):
 
@@ -149,6 +156,16 @@ All routes are exposed under `/api/v1`. Authentication uses a JWT stored in an h
 Response: `{ items, total, limit, offset }`, where `total` counts all matches. Invalid values return `422`.
 
 Categories: `electronics`, `wallets`, `keys`, `bags`, `clothing`, `documents`, `jewelry`, `other`. Item status: `open`, `returned`. Claim status: `pending`, `approved`, `rejected`.
+
+### Lost item reports (recovery cases)
+
+A recovery case is a user's private report of something they lost (`title`, `description`, `category`, `location`, `lost_on`). It connects to found items and claims:
+
+1. **Match**: `GET …/matches` scores open items in the same category found from one day before the loss onwards (0–100: same category, found soon after, nearby location, shared words) and explains each score in `reasons`.
+2. **Claim**: `POST …/claims` files a normal claim on the item with `recovery_case_id` set. A claim from the item page can link a report too (`recovery_case_id` in `POST /items/{id}/claims`). The finder sees the report next to the claim (`recovery_case` in item claims).
+3. **Outcome**: the report's `status` is derived from its claims, so it always follows what the finder does: `searching` → `claimed` (pending) → `recovered` (approved, finder contact shared). A declined, auto-declined, withdrawn or deleted claim puts it back to `searching`. `closed` means the owner stopped looking.
+
+Rules: one active claim per report, a recovered report can't be changed or reused, a report with a pending claim can't be closed, a closed report must be reopened before claiming, and all normal claim rules still apply. Other users' reports return `404`.
 
 Business rules: finders cannot claim their own items, returned items cannot be claimed, a user can hold only one active (pending or approved) claim per item, and only pending claims can be reviewed or withdrawn. Rule violations return `403`, `404` or `409` with `{ "detail": ... }`. Email addresses stay private except between a finder and their claimants.
 
