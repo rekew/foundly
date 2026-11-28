@@ -43,9 +43,14 @@ export function RootLayout() {
               Browse
             </NavLink>
             {user && (
-              <NavLink to="/dashboard" className={navLinkClass}>
-                My activity
-              </NavLink>
+              <>
+                <NavLink to="/reports" className={navLinkClass}>
+                  My lost items
+                </NavLink>
+                <NavLink to="/dashboard" className={navLinkClass}>
+                  My activity
+                </NavLink>
+              </>
             )}
           </nav>
           <div className="ml-auto flex items-center gap-2">
@@ -56,6 +61,12 @@ export function RootLayout() {
                   <span className="hidden sm:inline">Report found item</span>
                   <span className="sm:hidden">Report</span>
                 </Link>
+                <NavLink
+                  to="/reports"
+                  className={(s) => `${navLinkClass(s)} sm:hidden`}
+                >
+                  Lost
+                </NavLink>
                 <NavLink
                   to="/dashboard"
                   className={(s) => `${navLinkClass(s)} sm:hidden`}

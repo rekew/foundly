@@ -32,6 +32,7 @@ import {
   useItem,
   useUpdateItem,
 } from '../features/items/queries'
+import { useRecoveryCases } from '../features/recoveryCases/queries'
 import { getErrorMessage } from '../utils/errors'
 import { formatDate, formatDateTime } from '../utils/format'
 
@@ -44,9 +45,22 @@ function Panel({ title, children }) {
   )
 }
 
+/** The user's reports that can still claim, same category first. */
+function useLinkableReports(item, enabled) {
+  const reports = useRecoveryCases({ enabled })
+  const searching = (reports.data ?? []).filter((r) => r.status === 'searching')
+  const sorted = [
+    ...searching.filter((r) => r.category === item.category),
+    ...searching.filter((r) => r.category !== item.category),
+  ]
+  const suggested = sorted[0]?.category === item.category ? sorted[0].id : null
+  return { reports: sorted, suggested, ready: !reports.isLoading }
+}
+
 function ClaimantPanel({ item }) {
   const claim = useItemClaim(item)
   const { activeClaim } = claim
+  const linkable = useLinkableReports(item, claim.state === 'available')
 
   if (claim.state === 'guest') {
     return (
@@ -136,21 +150,27 @@ function ClaimantPanel({ item }) {
           details.
         </p>
       )}
-      <ClaimForm
-        submitting={claim.isSubmitting}
-        onSubmit={(message) =>
-          claim.submit(message).then(
-            () => {
-              toast.success('Claim sent. The finder will review it.')
-              return true
-            },
-            (error) => {
-              toast.error(getErrorMessage(error))
-              return false
-            },
-          )
-        }
-      />
+      {!linkable.ready ? (
+        <Spinner />
+      ) : (
+        <ClaimForm
+          reports={linkable.reports}
+          defaultReportId={linkable.suggested}
+          submitting={claim.isSubmitting}
+          onSubmit={(message, reportId) =>
+            claim.submit(message, reportId).then(
+              () => {
+                toast.success('Claim sent. The finder will review it.')
+                return true
+              },
+              (error) => {
+                toast.error(getErrorMessage(error))
+                return false
+              },
+            )
+          }
+        />
+      )}
     </Panel>
   )
 }

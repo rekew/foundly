@@ -7,20 +7,38 @@ import { apiClient } from './apiClient'
  * @property {number} id
  * @property {number} item_id
  * @property {number} claimant_id
+ * @property {number|null} recovery_case_id   Lost report it was filed from
  * @property {string} message
  * @property {ClaimStatus} status
  * @property {string} created_at
  *
- * @typedef {Claim & { claimant_email: string }} ItemClaim   Seen by the finder.
+ * @typedef {Object} RecoveryCaseSummary   The owner's lost report, shown to the finder.
+ * @property {number} id
+ * @property {string} title
+ * @property {string} description
+ * @property {string} location
+ * @property {string} lost_on
+ *
+ * @typedef {Claim & { claimant_email: string, recovery_case: RecoveryCaseSummary|null }} ItemClaim
+ *   Seen by the finder.
  * @typedef {Claim & { item: import('./items.service').Item, finder_email: string|null }} MyClaim
  *   Seen by the claimant. `finder_email` is set only once the claim is approved.
  */
 
 /** @returns {Promise<Claim>} */
-export function createClaim(itemId, { message }, { signal } = {}) {
+/**
+ * @param {number} itemId
+ * @param {{ message: string, recovery_case_id?: number|null }} payload
+ *   `recovery_case_id` links the claim to one of your lost item reports.
+ */
+export function createClaim(
+  itemId,
+  { message, recovery_case_id = null },
+  { signal } = {},
+) {
   return apiClient.post(
     `/items/${encodeURIComponent(itemId)}/claims`,
-    { message },
+    { message, recovery_case_id },
     { signal },
   )
 }

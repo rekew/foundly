@@ -8,6 +8,9 @@ import { HomePage } from './pages/HomePage'
 import { EditItemPage, NewItemPage } from './pages/ItemFormPage'
 import { ItemPage } from './pages/ItemPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { EditReportPage, NewReportPage } from './pages/ReportFormPage'
+import { ReportPage } from './pages/ReportPage'
+import { ReportsPage } from './pages/ReportsPage'
 
 export default function App() {
   return (
@@ -38,6 +41,38 @@ export default function App() {
           element={
             <RequireAuth>
               <DashboardPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="reports"
+          element={
+            <RequireAuth>
+              <ReportsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="reports/new"
+          element={
+            <RequireAuth>
+              <NewReportPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="reports/:id"
+          element={
+            <RequireAuth>
+              <ReportPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="reports/:id/edit"
+          element={
+            <RequireAuth>
+              <EditReportPage />
             </RequireAuth>
           }
         />

@@ -10,6 +10,7 @@ from app.models.user import User
 from app.schemas.claim import ClaimCreate
 from app.services.errors import ConflictError, NotFoundError, PermissionDeniedError
 from app.services.items import get_item, get_owned_item
+from app.services.recovery_cases import get_claimable_case
 
 
 async def create_claim(
@@ -31,7 +32,16 @@ async def create_claim(
     if existing is not None:
         raise ConflictError("You already have an active claim for this item")
 
-    claim = Claim(item_id=item_id, claimant_id=claimant.id, message=payload.message)
+    if payload.recovery_case_id is not None:
+        # Raises unless it's the claimant's own report and it's still searching.
+        await get_claimable_case(db, payload.recovery_case_id, claimant)
+
+    claim = Claim(
+        item_id=item_id,
+        claimant_id=claimant.id,
+        message=payload.message,
+        recovery_case_id=payload.recovery_case_id,
+    )
     db.add(claim)
     await db.commit()
     await db.refresh(claim)
@@ -43,7 +53,7 @@ async def list_item_claims(db: AsyncSession, item_id: int, user: User) -> list[C
     result = await db.execute(
         select(Claim)
         .where(Claim.item_id == item_id)
-        .options(selectinload(Claim.claimant))
+        .options(selectinload(Claim.claimant), selectinload(Claim.recovery_case))
         .order_by(Claim.created_at.desc(), Claim.id.desc())
     )
     return list(result.scalars().all())
@@ -63,7 +73,11 @@ async def _get_claim_for_finder(db: AsyncSession, claim_id: int, user: User) -> 
     claim = await db.get(
         Claim,
         claim_id,
-        options=[selectinload(Claim.item), selectinload(Claim.claimant)],
+        options=[
+            selectinload(Claim.item),
+            selectinload(Claim.claimant),
+            selectinload(Claim.recovery_case),
+        ],
     )
     if claim is None:
         raise NotFoundError("Claim not found")

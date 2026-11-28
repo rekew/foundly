@@ -27,6 +27,7 @@ from app.core.config import settings
 from app.core.security import hash_password
 from app.models.claim import Claim, ClaimStatus
 from app.models.item import Item, ItemCategory, ItemStatus
+from app.models.recovery_case import RecoveryCase
 from app.models.user import User
 
 DEMO_PASSWORD = "Foundly-demo-1"
@@ -136,6 +137,7 @@ class SeedResult:
     items: int = 0
     returned: int = 0
     claims: int = 0
+    cases: int = 0
 
 
 async def demo_data_exists(db: AsyncSession) -> bool:
@@ -154,6 +156,7 @@ async def delete_demo_data(db: AsyncSession) -> None:
         )
     )
     await db.execute(delete(Item).where(Item.finder_id.in_(user_ids)))
+    await db.execute(delete(RecoveryCase).where(RecoveryCase.owner_id.in_(user_ids)))
     await db.execute(delete(User).where(User.email.in_(DEMO_EMAILS)))
     await db.commit()
 
@@ -236,6 +239,13 @@ async def seed(
             # Open again after a claim was declined.
             claims.append(_claim(item, rng.choice(others), ClaimStatus.rejected, rng))
     db.add_all(claims)
+    await db.flush()
+
+    cases, linked = _seed_cases(items, claims, users, rng, today, now)
+    db.add_all(cases)
+    await db.flush()
+    for claim, case in linked:
+        claim.recovery_case_id = case.id
     await db.commit()
 
     return SeedResult(
@@ -244,7 +254,72 @@ async def seed(
         items=len(items),
         returned=returned,
         claims=len(claims),
+        cases=len(cases),
     )
+
+
+LOST_PHRASES = [
+    "I think I left it there in the afternoon.",
+    "Noticed it was missing when I got home.",
+    "Had it with me until lunch, then it was gone.",
+    "Must have fallen out of my bag.",
+]
+
+
+def _case_for(
+    item: Item, owner: User, rng: random.Random, today: date, now: datetime
+) -> RecoveryCase:
+    """A lost report describing roughly the same thing as `item`."""
+    lost_on = min(item.found_on - timedelta(days=rng.randint(0, 2)), today)
+    created = datetime.combine(lost_on, time(hour=rng.randint(8, 22)), timezone.utc)
+    created = min(created + timedelta(hours=rng.randint(1, 12)), now)
+    return RecoveryCase(
+        owner_id=owner.id,
+        title=item.title,
+        description=f"{item.description.split('.')[0]}. {rng.choice(LOST_PHRASES)}",
+        category=item.category,
+        location=item.location,
+        lost_on=lost_on,
+        created_at=created,
+        updated_at=created,
+    )
+
+
+def _seed_cases(
+    items: list[Item],
+    claims: list[Claim],
+    users: list[User],
+    rng: random.Random,
+    today: date,
+    now: datetime,
+) -> tuple[list[RecoveryCase], list[tuple[Claim, RecoveryCase]]]:
+    """Lost reports in every state, plus which claims were filed from them.
+
+    - Many claims were filed from a report, so those reports end up recovered
+      (approved), claimed (pending) or searching again (rejected).
+    - Each demo user also has a report that's still searching with likely
+      matches among the open items, and one they closed.
+    """
+    by_id = {item.id: item for item in items}
+    cases: list[RecoveryCase] = []
+    linked: list[tuple[Claim, RecoveryCase]] = []
+    for claim in claims:
+        if rng.random() < 0.6:
+            owner = next(u for u in users if u.id == claim.claimant_id)
+            case = _case_for(by_id[claim.item_id], owner, rng, today, now)
+            cases.append(case)
+            linked.append((claim, case))
+
+    open_items = [i for i in items if i.status == ItemStatus.open]
+    for user in users:
+        candidates = [i for i in open_items if i.finder_id != user.id]
+        searching, closed = rng.sample(candidates, k=2)
+        cases.append(_case_for(searching, user, rng, today, now))
+        old = _case_for(closed, user, rng, today, now)
+        old.closed_at = min(old.created_at + timedelta(days=rng.randint(3, 20)), now)
+        cases.append(old)
+
+    return cases, linked
 
 
 def _claim(item: Item, user: User, status: ClaimStatus, rng: random.Random) -> Claim:
@@ -273,7 +348,8 @@ async def _main(args: argparse.Namespace) -> None:
     else:
         print(
             f"Created {result.users} demo users, {result.items} items "
-            f"({result.returned} returned) and {result.claims} claims."
+            f"({result.returned} returned), {result.claims} claims and "
+            f"{result.cases} lost item reports."
         )
     print(f"Items in database: {total}")
     print(f"Demo logins: {', '.join(DEMO_EMAILS)} / password: {DEMO_PASSWORD}")

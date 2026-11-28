@@ -4,12 +4,15 @@ from datetime import date
 
 # Database Modules
 from sqlalchemy import func, select
+from sqlalchemy.orm import selectinload
 
 # Project Modules
 from app.models.claim import Claim, ClaimStatus
 from app.models.item import Item, ItemCategory, ItemStatus
+from app.models.recovery_case import RecoveryCase
 from app.models.user import User
 from app.seed import DEMO_EMAILS, DEMO_PASSWORD, seed
+from app.services.recovery_cases import case_status
 
 TODAY = date(2026, 11, 28)
 
@@ -118,3 +121,32 @@ async def test_seeded_data_works_through_the_api(session_factory, make_client):
     assert res.status_code == 200, res.text
     mine = (await demo.get("/items/mine")).json()
     assert mine["total"] > 0
+
+
+async def test_seed_creates_lost_reports_in_every_state(session_factory):
+    async with session_factory() as db:
+        result = await seed(db, count=120, today=TODAY)
+        cases = (
+            (
+                await db.execute(
+                    select(RecoveryCase).options(selectinload(RecoveryCase.claims))
+                )
+            )
+            .scalars()
+            .all()
+        )
+        claims = (await db.execute(select(Claim))).scalars().all()
+        owners = {u.id: u for u in (await db.execute(select(User))).scalars().all()}
+
+    assert result.cases == len(cases) > 0
+    states = Counter(case_status(c).value for c in cases)
+    assert set(states) == {"searching", "claimed", "recovered", "closed"}
+    assert all(c.lost_on <= TODAY for c in cases)
+    # Linked claims belong to the report's owner, and a report has at most one
+    # active claim.
+    for case in cases:
+        assert all(cl.claimant_id == case.owner_id for cl in case.claims)
+        active = [cl for cl in case.claims if cl.status != ClaimStatus.rejected]
+        assert len(active) <= 1
+    assert any(cl.recovery_case_id is None for cl in claims)
+    assert {c.owner_id for c in cases} == set(owners)
