@@ -1,4 +1,5 @@
-import { Link, useSearchParams } from 'react-router'
+import { useEffect } from 'react'
+import { Link } from 'react-router'
 
 import {
   ArrowLeft,
@@ -18,10 +19,11 @@ import { buttonClasses } from '../components/ui/styles'
 import { useCurrentUser } from '../features/auth/queries'
 import { CATEGORIES } from '../features/items/categories'
 import { ItemCard } from '../features/items/ItemCard'
+import { ItemFilters } from '../features/items/ItemFilters'
 import { useItems } from '../features/items/queries'
+import { useItemSearchParams } from '../features/items/useItemSearchParams'
 import { usePreferences } from '../features/preferences/usePreferences'
 import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
-import { PAGE_SIZES } from '../store'
 
 const STATUS_FILTERS = [
   { value: 'open', label: 'Waiting for owner' },
@@ -48,40 +50,30 @@ function Chip({ active, onClick, children }) {
 
 export function HomePage() {
   const { user } = useCurrentUser()
-  const [searchParams, setSearchParams] = useSearchParams()
-  const q = searchParams.get('q') ?? ''
-  const category = searchParams.get('category') ?? ''
-  const status = searchParams.get('status') ?? 'open'
-  const page = Math.max(1, Number(searchParams.get('page')) || 1)
   const { preferences, update: updatePreferences } = usePreferences()
-  const urlLimit = Number(searchParams.get('limit'))
-  const pageSize = PAGE_SIZES.includes(urlLimit)
-    ? urlLimit
-    : preferences.pageSize
   const compact = preferences.cardDensity === 'compact'
+  const {
+    filters,
+    apiParams,
+    setFilters,
+    setPage,
+    clearFilters,
+    activeFilterCount,
+  } = useItemSearchParams()
+  const { q, category, status, page, pageSize } = filters
 
-  const items = useItems({
-    q,
-    category,
-    status: status === 'all' ? '' : status,
-    limit: pageSize,
-    offset: (page - 1) * pageSize,
-  })
-
-  const update = (changes) => {
-    const next = new URLSearchParams(searchParams)
-    for (const [key, value] of Object.entries({ page: '', ...changes })) {
-      if (value === '' || value == null) next.delete(key)
-      else next.set(key, String(value))
-    }
-    setSearchParams(next)
-  }
-
-  const search = useDebouncedSearch(q, (term) => update({ q: term }))
+  const items = useItems(apiParams)
+  const search = useDebouncedSearch(q, (term) => setFilters({ q: term }))
 
   const total = items.data?.total ?? 0
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
-  const hasFilters = q || category || status !== 'open'
+
+  // A page past the end (old link, or results shrank): go to the last page.
+  const outOfRange =
+    items.isSuccess && !items.isPlaceholderData && page > pageCount
+  useEffect(() => {
+    if (outOfRange) setPage(pageCount, { replace: true })
+  }, [outOfRange, pageCount, setPage])
 
   return (
     <div className="space-y-8">
@@ -139,14 +131,14 @@ export function HomePage() {
 
       <section className="space-y-4">
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-          <Chip active={!category} onClick={() => update({ category: '' })}>
+          <Chip active={!category} onClick={() => setFilters({ category: '' })}>
             All categories
           </Chip>
           {CATEGORIES.map(({ value, label, icon: Icon }) => (
             <Chip
               key={value}
               active={category === value}
-              onClick={() => update({ category: value })}
+              onClick={() => setFilters({ category: value })}
             >
               <Icon className="size-4" aria-hidden />
               {label}
@@ -154,30 +146,23 @@ export function HomePage() {
           ))}
         </div>
 
+        <ItemFilters
+          filters={filters}
+          onChange={setFilters}
+          onPageSizeChange={(size) => {
+            updatePreferences({ pageSize: size })
+            setFilters({ pageSize: size })
+          }}
+          onClear={clearFilters}
+          activeFilterCount={activeFilterCount}
+        />
+
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-muted" aria-live="polite">
             {items.isSuccess &&
               `${total} ${total === 1 ? 'item' : 'items'}${q ? ` matching “${q}”` : ''}`}
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-2 text-sm text-muted">
-              Per page
-              <select
-                value={pageSize}
-                onChange={(e) => {
-                  const size = Number(e.target.value)
-                  updatePreferences({ pageSize: size })
-                  update({ limit: size })
-                }}
-                className="h-9 rounded-lg border border-line bg-white px-2 text-sm text-ink"
-              >
-                {PAGE_SIZES.map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-            </label>
             <button
               type="button"
               onClick={() =>
@@ -204,9 +189,7 @@ export function HomePage() {
                   key={f.value}
                   type="button"
                   aria-pressed={status === f.value}
-                  onClick={() =>
-                    update({ status: f.value === 'open' ? '' : f.value })
-                  }
+                  onClick={() => setFilters({ status: f.value })}
                   className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
                     status === f.value
                       ? 'bg-brand-50 font-medium text-brand-700'
@@ -229,13 +212,8 @@ export function HomePage() {
             icon={SearchX}
             title="No matching items yet"
             action={
-              hasFilters ? (
-                <Button
-                  variant="secondary"
-                  onClick={() => {
-                    setSearchParams({})
-                  }}
-                >
+              activeFilterCount > 0 ? (
+                <Button variant="secondary" onClick={clearFilters}>
                   Clear filters
                 </Button>
               ) : null
@@ -269,7 +247,7 @@ export function HomePage() {
                     size: 'sm',
                   })}
                   disabled={page <= 1}
-                  onClick={() => update({ page: page - 1 })}
+                  onClick={() => setPage(page - 1)}
                 >
                   <ArrowLeft className="size-4" aria-hidden /> Previous
                 </button>
@@ -283,7 +261,7 @@ export function HomePage() {
                     size: 'sm',
                   })}
                   disabled={page >= pageCount}
-                  onClick={() => update({ page: page + 1 })}
+                  onClick={() => setPage(page + 1)}
                 >
                   Next <ArrowRight className="size-4" aria-hidden />
                 </button>

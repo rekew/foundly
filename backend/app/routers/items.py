@@ -1,8 +1,9 @@
 # Python Modules
+from datetime import date
 from typing import Annotated, Optional
 
 # FastAPI Modules
-from fastapi import APIRouter, Depends, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
 # Database Modules
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -14,7 +15,14 @@ from app.models.claim import Claim
 from app.models.item import Item, ItemCategory, ItemStatus
 from app.models.user import User
 from app.schemas.claim import ClaimCreate, ClaimRead, ItemClaimRead
-from app.schemas.item import ItemCreate, ItemPage, ItemRead, ItemUpdate
+from app.schemas.item import (
+    ItemCreate,
+    ItemPage,
+    ItemRead,
+    ItemSortField,
+    ItemUpdate,
+    SortOrder,
+)
 from app.services import claims as claims_service
 from app.services import items as items_service
 
@@ -32,11 +40,33 @@ async def list_items(
     q: Annotated[Optional[str], Query(max_length=100)] = None,
     category: Optional[ItemCategory] = None,
     status: Optional[ItemStatus] = None,
+    location: Annotated[Optional[str], Query(max_length=100)] = None,
+    found_from: Optional[date] = None,
+    found_to: Optional[date] = None,
+    has_image: Optional[bool] = None,
+    sort: ItemSortField = ItemSortField.found_on,
+    order: SortOrder = SortOrder.desc,
     limit: Limit = 12,
     offset: Offset = 0,
 ) -> ItemPage:
+    if found_from and found_to and found_from > found_to:
+        # `status` is shadowed by the query parameter here, so use the code.
+        raise HTTPException(
+            status_code=422, detail="found_from must be on or before found_to"
+        )
     items, total = await items_service.list_items(
-        db, q=q, category=category, status=status, limit=limit, offset=offset
+        db,
+        q=q,
+        category=category,
+        status=status,
+        location=location,
+        found_from=found_from,
+        found_to=found_to,
+        has_image=has_image,
+        sort=sort,
+        order=order,
+        limit=limit,
+        offset=offset,
     )
     return ItemPage(items=items, total=total, limit=limit, offset=offset)
 
