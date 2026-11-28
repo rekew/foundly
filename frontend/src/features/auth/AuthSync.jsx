@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
 import { useQueryClient } from '@tanstack/react-query'
-import { useAtomValue, useSetAtom } from 'jotai'
+import { useSetAtom, useStore } from 'jotai'
 import { toast } from 'sonner'
 
 import { onUnauthorized } from '../../services/apiClient'
@@ -23,7 +23,7 @@ export function AuthSync() {
   const queryClient = useQueryClient()
   const setSessionUser = useSetAtom(setSessionUserAtom)
   const setSessionError = useSetAtom(sessionErrorAtom)
-  const isAuthenticated = useAtomValue(isAuthenticatedAtom)
+  const store = useStore()
 
   useEffect(() => {
     if (me.isSuccess) setSessionUser(me.data)
@@ -37,16 +37,18 @@ export function AuthSync() {
     setSessionError,
   ])
 
+  // Registered once; reads the session when a 401 actually happens, so a
+  // re-render can never leave an outdated handler in place.
   useEffect(
     () =>
       onUnauthorized(() => {
-        if (!isAuthenticated) return
+        if (!store.get(isAuthenticatedAtom)) return
         clearPrivateQueries(queryClient)
         queryClient.setQueryData(meQueryKey, null)
         setSessionUser(null)
         toast.error('Your session has expired. Please log in again.')
       }),
-    [isAuthenticated, queryClient, setSessionUser],
+    [store, queryClient, setSessionUser],
   )
 
   return null

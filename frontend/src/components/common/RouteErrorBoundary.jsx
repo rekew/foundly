@@ -1,5 +1,6 @@
 import { Component } from 'react'
 
+import { OfflineNotice } from '../../features/pwa/OfflineNotice'
 import { ErrorState } from './ErrorState'
 
 /**
@@ -24,6 +25,9 @@ export class RouteErrorBoundary extends Component {
   render() {
     const { error } = this.state
     if (!error) return this.props.children
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return <OfflineNotice onRetry={() => window.location.reload()} />
+    }
     const chunkFailed =
       /dynamically imported module|Loading chunk|import/i.test(
         String(error?.message),

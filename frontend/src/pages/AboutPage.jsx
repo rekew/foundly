@@ -10,6 +10,7 @@ import {
 
 import { buttonClasses } from '../components/ui/styles'
 import { useItems } from '../features/items/queries'
+import { InstallButton } from '../features/pwa/InstallButton'
 
 const STEPS = [
   {
@@ -122,6 +123,7 @@ export function AboutPage() {
         >
           Report a lost item
         </Link>
+        <InstallButton size="md" />
       </section>
     </div>
   )
