@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 
 # Project Modules
 from app.core.config import settings
-from app.routers import auth, claims, health, items, recovery_cases
+from app.routers import auth, claims, health, items, me, recovery_cases
 from app.services.errors import DomainError
 
 app = FastAPI(title=settings.app_name)
@@ -14,7 +14,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Accept", "Content-Type"],
 )
 
@@ -29,3 +29,4 @@ app.include_router(auth.router, prefix=settings.api_v1_prefix)
 app.include_router(items.router, prefix=settings.api_v1_prefix)
 app.include_router(claims.router, prefix=settings.api_v1_prefix)
 app.include_router(recovery_cases.router, prefix=settings.api_v1_prefix)
+app.include_router(me.router, prefix=settings.api_v1_prefix)

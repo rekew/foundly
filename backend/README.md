@@ -157,6 +157,19 @@ Response: `{ items, total, limit, offset }`, where `total` counts all matches. I
 
 Categories: `electronics`, `wallets`, `keys`, `bags`, `clothing`, `documents`, `jewelry`, `other`. Item status: `open`, `returned`. Claim status: `pending`, `approved`, `rejected`.
 
+### Profile and personal data (`/me`)
+
+| Method   | Path                                | Description                                                        |
+| -------- | ----------------------------------- | ------------------------------------------------------------------ |
+| `GET`    | `/api/v1/me/profile`                | Email, member since, and activity stats                            |
+| `GET`    | `/api/v1/me/preferences`            | `page_size` (12, 24, 48) and `card_density`; defaults until saved   |
+| `PATCH`  | `/api/v1/me/preferences`            | Partial update                                                     |
+| `GET`    | `/api/v1/me/saved-items`            | Saved found items with private notes, newest first                 |
+| `PUT`    | `/api/v1/me/saved-items/{item_id}`  | Save an item (`201`) or update its `{ note }` (`200`, ≤ 500 chars) |
+| `DELETE` | `/api/v1/me/saved-items/{item_id}`  | Remove a saved item                                                |
+
+All `/me` routes require a session (`401` otherwise) and always act on the signed-in user: the user comes from the auth cookie, never from the URL or body, so there is no way to read or change another user's data. Saved items are removed with their item; preferences and saved items are deleted with the user.
+
 ### Lost item reports (recovery cases)
 
 A recovery case is a user's private report of something they lost (`title`, `description`, `category`, `location`, `lost_on`). It connects to found items and claims:

@@ -32,6 +32,7 @@ import {
   useItem,
   useUpdateItem,
 } from '../features/items/queries'
+import { SaveItemButton } from '../features/profile/SaveItemButton'
 import { useRecoveryCases } from '../features/recoveryCases/queries'
 import { getErrorMessage } from '../utils/errors'
 import { formatDate, formatDateTime } from '../utils/format'
@@ -305,6 +306,7 @@ export function ItemPage() {
                 {category.label}
               </span>
               <ItemStatusBadge status={data.status} />
+              {!isFinder && <SaveItemButton item={data} className="ml-auto" />}
             </div>
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
               {data.title}

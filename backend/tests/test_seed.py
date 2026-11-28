@@ -150,3 +150,21 @@ async def test_seed_creates_lost_reports_in_every_state(session_factory):
         assert len(active) <= 1
     assert any(cl.recovery_case_id is None for cl in claims)
     assert {c.owner_id for c in cases} == set(owners)
+
+
+async def test_seed_creates_saved_items_and_preferences(session_factory):
+    # Project Modules
+    from app.models.saved_item import SavedItem
+    from app.models.user_preferences import UserPreferences
+
+    async with session_factory() as db:
+        result = await seed(db, count=60, today=TODAY)
+        saved = (await db.execute(select(SavedItem))).scalars().all()
+        items = {i.id: i for i in (await db.execute(select(Item))).scalars().all()}
+        prefs = (await db.execute(select(UserPreferences))).scalars().all()
+        await seed(db, count=60, reset=True, today=TODAY)
+        assert await db.scalar(select(func.count(SavedItem.id))) == len(saved)
+
+    assert result.saved == len(saved) == 3 * len(DEMO_EMAILS)
+    assert all(items[s.item_id].finder_id != s.user_id for s in saved)
+    assert len(prefs) == 1

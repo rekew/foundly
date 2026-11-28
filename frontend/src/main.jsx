@@ -10,6 +10,7 @@ import './index.css'
 
 import App from './App.jsx'
 import { AuthSync } from './features/auth/AuthSync'
+import { PreferencesSync } from './features/preferences/PreferencesSync'
 import { store } from './store'
 
 const queryClient = new QueryClient({
@@ -28,6 +29,7 @@ createRoot(document.getElementById('root')).render(
     <JotaiProvider store={store}>
       <QueryClientProvider client={queryClient}>
         <AuthSync />
+        <PreferencesSync />
         <BrowserRouter>
           <App />
           <Toaster position="top-center" richColors closeButton />

@@ -8,6 +8,7 @@ import { HomePage } from './pages/HomePage'
 import { EditItemPage, NewItemPage } from './pages/ItemFormPage'
 import { ItemPage } from './pages/ItemPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { ProfilePage } from './pages/ProfilePage'
 import { EditReportPage, NewReportPage } from './pages/ReportFormPage'
 import { ReportPage } from './pages/ReportPage'
 import { ReportsPage } from './pages/ReportsPage'
@@ -41,6 +42,14 @@ export default function App() {
           element={
             <RequireAuth>
               <DashboardPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="profile"
+          element={
+            <RequireAuth>
+              <ProfilePage />
             </RequireAuth>
           }
         />
