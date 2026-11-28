@@ -28,7 +28,9 @@ from app.core.security import hash_password
 from app.models.claim import Claim, ClaimStatus
 from app.models.item import Item, ItemCategory, ItemStatus
 from app.models.recovery_case import RecoveryCase
+from app.models.saved_item import SavedItem
 from app.models.user import User
+from app.models.user_preferences import CardDensity, UserPreferences
 
 DEMO_PASSWORD = "Foundly-demo-1"
 DEMO_EMAILS = [f"demo{n}@example.com" for n in range(1, 7)]
@@ -138,6 +140,7 @@ class SeedResult:
     returned: int = 0
     claims: int = 0
     cases: int = 0
+    saved: int = 0
 
 
 async def demo_data_exists(db: AsyncSession) -> bool:
@@ -156,9 +159,15 @@ async def delete_demo_data(db: AsyncSession) -> None:
         )
     )
     await db.execute(delete(Item).where(Item.finder_id.in_(user_ids)))
+    await db.execute(delete(SavedItem).where(SavedItem.user_id.in_(user_ids)))
+    await db.execute(
+        delete(UserPreferences).where(UserPreferences.user_id.in_(user_ids))
+    )
     await db.execute(delete(RecoveryCase).where(RecoveryCase.owner_id.in_(user_ids)))
     await db.execute(delete(User).where(User.email.in_(DEMO_EMAILS)))
     await db.commit()
+    # Bulk deletes bypass the session; forget the deleted objects too.
+    db.expunge_all()
 
 
 def _created_at(found_on: date, rng: random.Random, now: datetime) -> datetime:
@@ -246,6 +255,15 @@ async def seed(
     await db.flush()
     for claim, case in linked:
         claim.recovery_case_id = case.id
+
+    saved = _seed_saved_items(items, users, rng)
+    db.add_all(saved)
+    # Give one demo user non-default preferences so syncing is visible.
+    db.add(
+        UserPreferences(
+            user_id=users[0].id, page_size=24, card_density=CardDensity.compact
+        )
+    )
     await db.commit()
 
     return SeedResult(
@@ -255,6 +273,7 @@ async def seed(
         returned=returned,
         claims=len(claims),
         cases=len(cases),
+        saved=len(saved),
     )
 
 
@@ -322,6 +341,31 @@ def _seed_cases(
     return cases, linked
 
 
+SAVED_NOTES = [
+    "",
+    "Looks like mine, check the zip pocket",
+    "Ask the finder about the keyring",
+    "Same colour as my sister's",
+]
+
+
+def _seed_saved_items(
+    items: list[Item], users: list[User], rng: random.Random
+) -> list[SavedItem]:
+    """Each demo user bookmarks a few open items someone else found."""
+    open_items = [i for i in items if i.status == ItemStatus.open]
+    saved = []
+    for user in users:
+        candidates = [i for i in open_items if i.finder_id != user.id]
+        for item in rng.sample(candidates, k=3):
+            saved.append(
+                SavedItem(
+                    user_id=user.id, item_id=item.id, note=rng.choice(SAVED_NOTES)
+                )
+            )
+    return saved
+
+
 def _claim(item: Item, user: User, status: ClaimStatus, rng: random.Random) -> Claim:
     return Claim(
         item_id=item.id,
@@ -349,7 +393,7 @@ async def _main(args: argparse.Namespace) -> None:
         print(
             f"Created {result.users} demo users, {result.items} items "
             f"({result.returned} returned), {result.claims} claims and "
-            f"{result.cases} lost item reports."
+            f"{result.cases} lost item reports, {result.saved} saved items."
         )
     print(f"Items in database: {total}")
     print(f"Demo logins: {', '.join(DEMO_EMAILS)} / password: {DEMO_PASSWORD}")
