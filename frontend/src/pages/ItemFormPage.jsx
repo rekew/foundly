@@ -12,6 +12,7 @@ import {
   useUpdateItem,
 } from '../features/items/queries'
 import { getErrorMessage } from '../utils/errors'
+import { NotFoundPage } from './NotFoundPage'
 
 function FormShell({ title, subtitle, children }) {
   return (
@@ -58,8 +59,14 @@ export function EditItemPage() {
   const item = useItem(id)
   const updateItem = useUpdateItem(id)
 
-  if (item.isPending) return <Spinner />
-  if (item.isError) return <ErrorState error={item.error} />
+  if (item.isLoading) return <Spinner />
+  if (item.isError) {
+    return item.error?.status === 404 ? (
+      <NotFoundPage />
+    ) : (
+      <ErrorState error={item.error} onRetry={item.retry} />
+    )
+  }
   if (item.data.finder_id !== user?.id) {
     return <Navigate to={`/items/${id}`} replace />
   }

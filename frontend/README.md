@@ -117,19 +117,23 @@ Feature code does not call services directly from components. It goes through Ta
 | `src/components/ui/`          | Buttons, inputs, badges, spinner                                               |
 | `src/components/common/`      | Empty and error states                                                         |
 
-| Route                 | Access      | Description                                               |
-| --------------------- | ----------- | --------------------------------------------------------- |
-| `/`                   | Public      | Search, filter, sort and page found items (state in URL)  |
-| `/items/:id`          | Public      | Item details. Claim it, or review claims if you found it  |
-| `/items/new`          | Signed in   | Report a found item                                       |
-| `/items/:id/edit`     | Finder only | Edit a listing                                            |
-| `/dashboard`          | Signed in   | Items I found and my claims                               |
-| `/profile`            | Signed in   | Account, activity stats, synced preferences, saved items  |
-| `/reports`            | Signed in   | My lost item reports, grouped by status                   |
-| `/reports/new`        | Signed in   | Report a lost item                                        |
-| `/reports/:id`        | Owner only  | Report status, ranked matches, claim one, track outcome   |
-| `/reports/:id/edit`   | Owner only  | Edit a report (not once recovered)                        |
-| `/login`, `/register` | Public      | Authentication. Both accept `?next=` to return afterwards |
+| Route                 | Access      | Description                                                               |
+| --------------------- | ----------- | ------------------------------------------------------------------------- |
+| `/about`              | Public      | What Foundly is, how it works, live totals                                |
+| `/`                   | Public      | Search, filter, sort and page found items (state in URL)                  |
+| `/items/:id`          | Public      | Item details. Claim it, or review claims if you found it                  |
+| `/items/new`          | Signed in   | Report a found item                                                       |
+| `/items/:id/edit`     | Finder only | Edit a listing                                                            |
+| `/dashboard`          | Signed in   | Items I found and my claims                                               |
+| `/profile`            | Signed in   | Account, activity stats, synced preferences, saved items                  |
+| `/reports`            | Signed in   | Manage lost item reports: status filter, search, edit/close/reopen/delete |
+| `/reports/new`        | Signed in   | Report a lost item                                                        |
+| `/reports/:id`        | Owner only  | Report status, ranked matches, claim one, track outcome                   |
+| `/reports/:id/edit`   | Owner only  | Edit a report (not once recovered)                                        |
+| `/login`, `/register` | Public      | Authentication. Both accept `?next=` to return afterwards                 |
+| `*`                   | Public      | Not found page, inside the layout; the URL is kept                        |
+
+Every page except Home and 404 is loaded on demand with `React.lazy` (see `src/App.jsx`), so the first load only downloads what the home page needs. `RootLayout` wraps the routes in `<Suspense>` (page spinner) and `RouteErrorBoundary` (shows a retry if a page's code fails to download). Deep links need the host to serve `index.html` for unknown paths (`vite preview` does).
 
 Authentication: the signup form checks the email, a matching confirmation and the password rules (8+ characters, a number, a special character; mirrored from the backend in `features/auth/passwordRules.js`) with a live checklist, and server errors appear on the matching field or above the form. The session is checked on load (`AuthSync`) with a loading state and an error state with retry; protected routes (`RequireAuth`) redirect guests to `/login?next=…`; a `401` from any API call signs the app out.
 

@@ -1,90 +1,60 @@
+import { lazy } from 'react'
 import { Route, Routes } from 'react-router'
 
 import { RootLayout } from './app/layouts/RootLayout'
 import { RequireAuth } from './features/auth/RequireAuth'
-import { AuthPage } from './pages/AuthPage'
-import { DashboardPage } from './pages/DashboardPage'
 import { HomePage } from './pages/HomePage'
-import { EditItemPage, NewItemPage } from './pages/ItemFormPage'
-import { ItemPage } from './pages/ItemPage'
 import { NotFoundPage } from './pages/NotFoundPage'
-import { ProfilePage } from './pages/ProfilePage'
-import { EditReportPage, NewReportPage } from './pages/ReportFormPage'
-import { ReportPage } from './pages/ReportPage'
-import { ReportsPage } from './pages/ReportsPage'
+
+/**
+ * Pages other than Home and 404 are split into their own chunks and loaded on
+ * first visit. RootLayout wraps the outlet in <Suspense> (spinner) and an
+ * error boundary (failed downloads). Pages use named exports, so map the
+ * export to `default` for React.lazy.
+ */
+const page = (load, name) =>
+  lazy(() => load().then((module) => ({ default: module[name] })))
+
+const AboutPage = page(() => import('./pages/AboutPage'), 'AboutPage')
+const AuthPage = page(() => import('./pages/AuthPage'), 'AuthPage')
+const DashboardPage = page(
+  () => import('./pages/DashboardPage'),
+  'DashboardPage',
+)
+const ItemPage = page(() => import('./pages/ItemPage'), 'ItemPage')
+const NewItemPage = page(() => import('./pages/ItemFormPage'), 'NewItemPage')
+const EditItemPage = page(() => import('./pages/ItemFormPage'), 'EditItemPage')
+const ProfilePage = page(() => import('./pages/ProfilePage'), 'ProfilePage')
+const ReportsPage = page(() => import('./pages/ReportsPage'), 'ReportsPage')
+const ReportPage = page(() => import('./pages/ReportPage'), 'ReportPage')
+const NewReportPage = page(
+  () => import('./pages/ReportFormPage'),
+  'NewReportPage',
+)
+const EditReportPage = page(
+  () => import('./pages/ReportFormPage'),
+  'EditReportPage',
+)
+
+const protect = (element) => <RequireAuth>{element}</RequireAuth>
 
 export default function App() {
   return (
     <Routes>
       <Route element={<RootLayout />}>
         <Route index element={<HomePage />} />
+        <Route path="about" element={<AboutPage />} />
         <Route path="login" element={<AuthPage mode="login" />} />
         <Route path="register" element={<AuthPage mode="register" />} />
+        <Route path="items/new" element={protect(<NewItemPage />)} />
         <Route path="items/:id" element={<ItemPage />} />
-        <Route
-          path="items/new"
-          element={
-            <RequireAuth>
-              <NewItemPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="items/:id/edit"
-          element={
-            <RequireAuth>
-              <EditItemPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="dashboard"
-          element={
-            <RequireAuth>
-              <DashboardPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="profile"
-          element={
-            <RequireAuth>
-              <ProfilePage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="reports"
-          element={
-            <RequireAuth>
-              <ReportsPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="reports/new"
-          element={
-            <RequireAuth>
-              <NewReportPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="reports/:id"
-          element={
-            <RequireAuth>
-              <ReportPage />
-            </RequireAuth>
-          }
-        />
-        <Route
-          path="reports/:id/edit"
-          element={
-            <RequireAuth>
-              <EditReportPage />
-            </RequireAuth>
-          }
-        />
+        <Route path="items/:id/edit" element={protect(<EditItemPage />)} />
+        <Route path="dashboard" element={protect(<DashboardPage />)} />
+        <Route path="profile" element={protect(<ProfilePage />)} />
+        <Route path="reports" element={protect(<ReportsPage />)} />
+        <Route path="reports/new" element={protect(<NewReportPage />)} />
+        <Route path="reports/:id" element={protect(<ReportPage />)} />
+        <Route path="reports/:id/edit" element={protect(<EditReportPage />)} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>
