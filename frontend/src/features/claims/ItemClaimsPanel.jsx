@@ -36,11 +36,11 @@ export function ItemClaimsPanel({ item }) {
     )
   }
 
-  if (claims.isPending) return <Spinner label="Loading claims…" />
+  if (claims.isLoading) return <Spinner label="Loading claims…" />
   if (claims.isError)
-    return <ErrorState error={claims.error} onRetry={claims.refetch} />
+    return <ErrorState error={claims.error} onRetry={claims.retry} />
 
-  if (claims.data.length === 0) {
+  if (claims.isEmpty) {
     return (
       <div className="flex items-center gap-3 rounded-xl bg-canvas p-4 text-sm text-muted">
         <Inbox className="size-5 shrink-0" aria-hidden />

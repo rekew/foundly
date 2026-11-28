@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import {
@@ -21,6 +20,7 @@ import { CATEGORIES } from '../features/items/categories'
 import { ItemCard } from '../features/items/ItemCard'
 import { useItems } from '../features/items/queries'
 import { usePreferences } from '../features/preferences/usePreferences'
+import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 import { PAGE_SIZES } from '../store'
 
 const STATUS_FILTERS = [
@@ -59,7 +59,6 @@ export function HomePage() {
     ? urlLimit
     : preferences.pageSize
   const compact = preferences.cardDensity === 'compact'
-  const [draft, setDraft] = useState(q)
 
   const items = useItems({
     q,
@@ -77,6 +76,8 @@ export function HomePage() {
     }
     setSearchParams(next)
   }
+
+  const search = useDebouncedSearch(q, (term) => update({ q: term }))
 
   const total = items.data?.total ?? 0
   const pageCount = Math.max(1, Math.ceil(total / pageSize))
@@ -97,7 +98,7 @@ export function HomePage() {
           className="mt-6 flex max-w-xl gap-2"
           onSubmit={(e) => {
             e.preventDefault()
-            update({ q: draft.trim() })
+            search.flush()
           }}
         >
           <div className="relative flex-1">
@@ -107,8 +108,8 @@ export function HomePage() {
             />
             <Input
               type="search"
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              value={search.draft}
+              onChange={(e) => search.setDraft(e.target.value)}
               placeholder="Wallet, keys, “blue backpack”, a place…"
               aria-label="Search found items"
               className="h-12 pl-9 text-base"
@@ -219,11 +220,11 @@ export function HomePage() {
           </div>
         </div>
 
-        {items.isPending ? (
+        {items.isLoading ? (
           <Spinner />
         ) : items.isError ? (
-          <ErrorState error={items.error} onRetry={items.refetch} />
-        ) : items.data.items.length === 0 ? (
+          <ErrorState error={items.error} onRetry={items.retry} />
+        ) : items.isEmpty ? (
           <EmptyState
             icon={SearchX}
             title="No matching items yet"
@@ -232,7 +233,6 @@ export function HomePage() {
                 <Button
                   variant="secondary"
                   onClick={() => {
-                    setDraft('')
                     setSearchParams({})
                   }}
                 >

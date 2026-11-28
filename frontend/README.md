@@ -134,6 +134,8 @@ Recovery cases have no backend yet. That service still rejects with `ContractGap
 | `pnpm lint`         | Run Oxlint                           |
 | `pnpm format`       | Format files with Prettier           |
 | `pnpm format:check` | Check files with Prettier            |
+| `pnpm test`         | Run the Vitest suite once            |
+| `pnpm test:watch`   | Run Vitest in watch mode             |
 
 ## Project structure
 

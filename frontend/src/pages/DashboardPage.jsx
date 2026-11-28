@@ -20,10 +20,10 @@ const TABS = [
 
 function FoundItems() {
   const items = useMyItems()
-  if (items.isPending) return <Spinner />
+  if (items.isLoading) return <Spinner />
   if (items.isError)
-    return <ErrorState error={items.error} onRetry={items.refetch} />
-  if (items.data.items.length === 0) {
+    return <ErrorState error={items.error} onRetry={items.retry} />
+  if (items.isEmpty) {
     return (
       <EmptyState
         icon={HandHeart}
@@ -49,10 +49,10 @@ function FoundItems() {
 
 function MyClaims() {
   const claims = useMyClaims()
-  if (claims.isPending) return <Spinner />
+  if (claims.isLoading) return <Spinner />
   if (claims.isError)
-    return <ErrorState error={claims.error} onRetry={claims.refetch} />
-  if (claims.data.length === 0) {
+    return <ErrorState error={claims.error} onRetry={claims.retry} />
+  if (claims.isEmpty) {
     return (
       <EmptyState
         icon={PackageSearch}
