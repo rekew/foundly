@@ -2,12 +2,23 @@
 from datetime import datetime
 
 # Validation Modules
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
+
+# Project Modules
+from app.core.passwords import password_problems
 
 
 class UserCreate(BaseModel):
     email: EmailStr
-    password: str = Field(min_length=8, max_length=128)
+    password: str
+
+    @field_validator("password")
+    @classmethod
+    def check_password(cls, value: str) -> str:
+        problems = password_problems(value)
+        if problems:
+            raise ValueError("; ".join(problems))
+        return value
 
 
 class UserRead(BaseModel):

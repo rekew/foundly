@@ -18,7 +18,7 @@ async def _item(client, **overrides):
     return res.json()
 
 
-async def _relogin(client, email, password="password123"):
+async def _relogin(client, email, password="password-123"):
     """Log out, check the session is really gone, then log back in."""
     assert (await client.post("/auth/logout")).status_code == 204
     assert (await client.get("/me/profile")).status_code == 401
@@ -113,7 +113,7 @@ async def test_data_persists_after_logout_and_login(make_client):
     # A brand new session (another device) sees the same data.
     other_device = await make_client()
     res = await other_device.post(
-        "/auth/login", data={"username": "ann@example.com", "password": "password123"}
+        "/auth/login", data={"username": "ann@example.com", "password": "password-123"}
     )
     assert res.status_code == 200
     assert (await other_device.get("/me/preferences")).json()["page_size"] == 24

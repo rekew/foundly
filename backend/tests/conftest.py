@@ -55,7 +55,7 @@ async def make_client(
 ) -> AsyncGenerator[ClientFactory, None]:
     clients: list[httpx.AsyncClient] = []
 
-    async def factory(email: str = "", password: str = "password123"):
+    async def factory(email: str = "", password: str = "password-123"):
         client = httpx.AsyncClient(
             transport=httpx.ASGITransport(app=app),
             base_url="http://test/api/v1",

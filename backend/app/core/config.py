@@ -18,7 +18,8 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+asyncpg://postgres:postgres@localhost:5432/foundly"
     secret_key: str = "change-me-in-production-use-a-long-random-value"
-    access_token_expire_minutes: int = 30
+    # Session length. Sessions renew themselves while in use (see /auth/me).
+    access_token_expire_minutes: int = 60 * 24 * 7
     cors_origins: str = "http://localhost:5173"
 
     cookie_name: str = "foundly_access_token"
