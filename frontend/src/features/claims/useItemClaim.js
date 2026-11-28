@@ -83,11 +83,11 @@ export function useItemClaim(item) {
   const withdrawMutate = withdrawClaim.mutateAsync
 
   const submit = useCallback(
-    (message) => {
+    (message, recoveryCaseId = null) => {
       if (!canClaim) {
         return Promise.reject(new Error('You cannot claim this item'))
       }
-      return createMutate({ message })
+      return createMutate({ message, recovery_case_id: recoveryCaseId })
     },
     [canClaim, createMutate],
   )

@@ -92,28 +92,27 @@ Do not call Axios directly from components or feature code. Add resource-specifi
 
 ### Domain services
 
-| Module                                  | Operations                                                                                      |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `src/services/auth.service.js`          | `register`, `login`, `logout`, `getCurrentUser`                                                 |
-| `src/services/items.service.js`         | `listItems`, `listMyItems`, `getItemById`, `createItem`, `updateItem`, `deleteItem`             |
-| `src/services/claims.service.js`        | `createClaim`, `listItemClaims`, `listMyClaims`, `approveClaim`, `rejectClaim`, `withdrawClaim` |
-| `src/services/recoveryCases.service.js` | `listRecoveryCases`, `getRecoveryCaseById` (contract gap, see below)                            |
+| Module                                  | Operations                                                                                                                                       |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/services/auth.service.js`          | `register`, `login`, `logout`, `getCurrentUser`                                                                                                  |
+| `src/services/items.service.js`         | `listItems`, `listMyItems`, `getItemById`, `createItem`, `updateItem`, `deleteItem`                                                              |
+| `src/services/claims.service.js`        | `createClaim`, `listItemClaims`, `listMyClaims`, `approveClaim`, `rejectClaim`, `withdrawClaim`                                                  |
+| `src/services/recoveryCases.service.js` | `listRecoveryCases`, `getRecoveryCaseById`, `createRecoveryCase`, `updateRecoveryCase`, `deleteRecoveryCase`, `listCaseMatches`, `claimFromCase` |
 
 Feature code does not call services directly from components. It goes through TanStack Query hooks in `src/features/*/queries.js`, which own the query keys and cache invalidation.
 
-Recovery cases have no backend yet. That service still rejects with `ContractGapError` (`code: 'CONTRACT_GAP'`, from `src/services/contractGap.js`). Replace its `rejectContractGap` calls with `apiClient` requests once endpoints exist.
-
 ## App structure
 
-| Path                     | Purpose                                                          |
-| ------------------------ | ---------------------------------------------------------------- |
-| `src/app/layouts/`       | Root layout with header navigation                               |
-| `src/pages/`             | Route screens: browse, item detail, report/edit, auth, dashboard |
-| `src/features/auth/`     | Current-user query, login/register/logout hooks, `RequireAuth`   |
-| `src/features/items/`    | Item queries, categories, card, form, filters, URL search state  |
-| `src/features/claims/`   | Claim queries, claim form, finder review panel                   |
-| `src/components/ui/`     | Buttons, inputs, badges, spinner                                 |
-| `src/components/common/` | Empty and error states                                           |
+| Path                          | Purpose                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------- |
+| `src/app/layouts/`            | Root layout with header navigation                                        |
+| `src/pages/`                  | Route screens: browse, item detail, report/edit, auth, dashboard          |
+| `src/features/auth/`          | Current-user query, login/register/logout hooks, `RequireAuth`            |
+| `src/features/items/`         | Item queries, categories, card, form, filters, URL search state           |
+| `src/features/claims/`        | Claim queries, claim form, finder review panel                            |
+| `src/features/recoveryCases/` | Lost item reports: queries, status rules, workflow hook, match list, form |
+| `src/components/ui/`          | Buttons, inputs, badges, spinner                                          |
+| `src/components/common/`      | Empty and error states                                                    |
 
 | Route                 | Access      | Description                                               |
 | --------------------- | ----------- | --------------------------------------------------------- |
@@ -122,6 +121,10 @@ Recovery cases have no backend yet. That service still rejects with `ContractGap
 | `/items/new`          | Signed in   | Report a found item                                       |
 | `/items/:id/edit`     | Finder only | Edit a listing                                            |
 | `/dashboard`          | Signed in   | Items I found and my claims                               |
+| `/reports`            | Signed in   | My lost item reports, grouped by status                   |
+| `/reports/new`        | Signed in   | Report a lost item                                        |
+| `/reports/:id`        | Owner only  | Report status, ranked matches, claim one, track outcome   |
+| `/reports/:id/edit`   | Owner only  | Edit a report (not once recovered)                        |
 | `/login`, `/register` | Public      | Authentication. Both accept `?next=` to return afterwards |
 
 The browse page keeps its search in the URL (see `src/features/items/searchParams.js`), so refresh, sharing and back/forward all work: `q`, `category`, `status` (`open` default, `returned`, `all`), `location`, `from`, `to`, `photo` (`yes`/`no`), `sort` (`found_on`, `created_at`, `title`), `order` (`asc`/`desc`), `page` and `limit` (12, 24 or 48). Defaults are left out of the URL, and invalid values fall back to them.

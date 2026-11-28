@@ -5,7 +5,7 @@ import { ErrorState } from '../../components/common/ErrorState'
 import { Button } from '../../components/ui/Button'
 import { Spinner } from '../../components/ui/Spinner'
 import { getErrorMessage } from '../../utils/errors'
-import { formatDateTime } from '../../utils/format'
+import { formatDate, formatDateTime } from '../../utils/format'
 import { ClaimStatusBadge } from './ClaimStatusBadge'
 import { useItemClaims, useReviewClaim } from './queries'
 
@@ -68,6 +68,20 @@ export function ItemClaimsPanel({ item }) {
             <p className="mt-2 whitespace-pre-line text-sm text-ink">
               {claim.message}
             </p>
+            {claim.recovery_case && (
+              <div className="mt-3 rounded-lg border border-brand-100 bg-brand-50/60 p-3 text-sm">
+                <p className="font-medium text-brand-900">
+                  Their lost item report: {claim.recovery_case.title}
+                </p>
+                <p className="mt-0.5 text-xs text-brand-800">
+                  Lost {formatDate(claim.recovery_case.lost_on)} at{' '}
+                  {claim.recovery_case.location}
+                </p>
+                <p className="mt-1.5 whitespace-pre-line text-ink">
+                  {claim.recovery_case.description}
+                </p>
+              </div>
+            )}
             <p className="mt-2 text-xs text-muted">
               {formatDateTime(claim.created_at)}
             </p>

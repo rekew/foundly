@@ -29,8 +29,10 @@ export function useCreateClaim(itemId) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (payload) => claimsService.createClaim(itemId, payload),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: claimKeys.mine() }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: claimKeys.mine() })
+      queryClient.invalidateQueries({ queryKey: ['recoveryCases'] })
+    },
   })
 }
 
@@ -38,8 +40,11 @@ export function useWithdrawClaim() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (claimId) => claimsService.withdrawClaim(claimId),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: claimKeys.mine() }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: claimKeys.mine() })
+      // A claim filed from a lost report changes that report's status.
+      queryClient.invalidateQueries({ queryKey: ['recoveryCases'] })
+    },
   })
 }
 

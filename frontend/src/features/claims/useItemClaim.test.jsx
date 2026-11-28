@@ -138,9 +138,22 @@ describe('useItemClaim', () => {
     await act(() => result.current.submit('It has my student card inside.'))
     expect(claimsService.createClaim).toHaveBeenCalledWith(item.id, {
       message: 'It has my student card inside.',
+      recovery_case_id: null,
     })
     await waitFor(() => expect(result.current.state).toBe('active'))
     expect(result.current.activeClaim).toEqual(sent)
+  })
+
+  it('can link the claim to a lost item report', async () => {
+    claimsService.listMyClaims.mockResolvedValue([])
+    claimsService.createClaim.mockResolvedValue(claim())
+    const { result } = render()
+    await waitFor(() => expect(result.current.state).toBe('available'))
+    await act(() => result.current.submit('It has my student card inside.', 5))
+    expect(claimsService.createClaim).toHaveBeenCalledWith(item.id, {
+      message: 'It has my student card inside.',
+      recovery_case_id: 5,
+    })
   })
 
   it('withdraws the pending claim and allows claiming again', async () => {
