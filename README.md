@@ -91,6 +91,16 @@ uv run uvicorn app.main:app --reload
 
 The API is exposed under `/api/v1`, and authentication uses an httpOnly cookie.
 
+Load demo data (6 demo users, 120 found items, claims in every state):
+
+```bash
+cd backend
+uv run python -m app.seed           # skipped if demo data already exists
+uv run python -m app.seed --reset   # delete demo data and seed again
+```
+
+Demo logins are `demo1@example.com` … `demo6@example.com` with password `Foundly-demo-1`. Only demo accounts and their items and claims are created or deleted. The script refuses to run when `ENVIRONMENT=production` unless `--force` is passed.
+
 ### Frontend
 
 ```bash
@@ -108,6 +118,7 @@ The frontend is available at `http://localhost:5173` by default.
 pnpm format        # Format frontend and backend, including import sorting
 pnpm format:check  # Verify formatting without changing files
 pnpm lint          # Lint frontend and backend
+pnpm seed          # Load demo data into the backend database
 ```
 
 The backend formatter also adds section headings to Python imports:
