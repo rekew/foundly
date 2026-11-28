@@ -1,8 +1,11 @@
-import { Link, NavLink, Outlet, useNavigate } from 'react-router'
+import { Suspense } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 
 import { LogOut, Plus } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { RouteErrorBoundary } from '../../components/common/RouteErrorBoundary'
+import { Spinner } from '../../components/ui/Spinner'
 import { buttonClasses } from '../../components/ui/styles'
 import { useCurrentUser, useLogout } from '../../features/auth/queries'
 
@@ -24,6 +27,7 @@ export function RootLayout() {
   const { user, isLoading } = useCurrentUser()
   const logout = useLogout()
   const navigate = useNavigate()
+  const location = useLocation()
 
   // Leave the current page first: if it's protected, clearing the session
   // while still on it would bounce to the login form instead of home.
@@ -42,6 +46,9 @@ export function RootLayout() {
           <nav className="ml-4 hidden items-center gap-1 sm:flex">
             <NavLink to="/" end className={navLinkClass}>
               Browse
+            </NavLink>
+            <NavLink to="/about" className={navLinkClass}>
+              About
             </NavLink>
             {user && (
               <>
@@ -124,11 +131,18 @@ export function RootLayout() {
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
-        <Outlet />
+        <RouteErrorBoundary resetKey={location.pathname}>
+          <Suspense fallback={<Spinner label="Loading page…" />}>
+            <Outlet />
+          </Suspense>
+        </RouteErrorBoundary>
       </main>
 
       <footer className="border-t border-line py-6 text-center text-xs text-muted">
-        Foundly helps lost things find their way home.
+        Foundly helps lost things find their way home. ·{' '}
+        <Link to="/about" className="underline hover:text-ink">
+          About
+        </Link>
       </footer>
     </div>
   )
