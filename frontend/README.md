@@ -141,18 +141,32 @@ Preferences (page size, card layout) are read from a Jotai atom everywhere. Gues
 
 The browse page keeps its search in the URL (see `src/features/items/searchParams.js`), so refresh, sharing and back/forward all work: `q`, `category`, `status` (`open` default, `returned`, `all`), `location`, `from`, `to`, `photo` (`yes`/`no`), `sort` (`found_on`, `created_at`, `title`), `order` (`asc`/`desc`), `page` and `limit` (12, 24 or 48). Defaults are left out of the URL, and invalid values fall back to them.
 
+## PWA and offline
+
+Foundly is an installable PWA (`vite-plugin-pwa`, configured in `vite.config.js`):
+
+- **Manifest**: name, icons (64/192/512 and a maskable 512, generated from the logo by `pnpm generate-pwa-assets`), standalone display, theme colour and shortcuts.
+- **Service worker** (Workbox, registered by `features/pwa/PwaUpdater`): precaches the app shell and every built file, including lazy page chunks, so all pages open offline after the first visit. Navigations fall back to `index.html`. When a new version is deployed, the user gets a "Reload" prompt.
+- **Runtime caching**: public found-item data (`GET /api/v1/items` and `/items/{id}`) is network-first, so the last copy shows offline; item photos are cache-first. Private endpoints (`/me`, claims, reports, `/items/mine`) are never cached.
+- **Offline UI**: a banner while offline and a "Back online" toast (`ConnectionStatus`); pages whose data isn't cached show the offline page (`OfflineNotice`, also at `/offline`) instead of an error or spinner. Queries try the network even offline so the cache can answer, and don't retry while offline; changes fail with a message rather than being queued.
+- **Install**: an "Install app" button (footer and About page) appears when the browser offers installation.
+
+`pnpm test:e2e` checks all of this in Chromium: manifest and icons, service worker and precache, Chrome's installability check, offline navigation with cached data, the offline page, reconnecting, and that private data isn't cached. By default it builds the app and serves it with `vite preview`; set `E2E_API_URL` to a running API that allows `http://localhost:4173` in `CORS_ORIGINS` and has the demo data seeded. To test a deployed site instead: `BASE_URL=https://your-site pnpm test:e2e` (optionally `E2E_EMAIL` / `E2E_PASSWORD`). Run `npx playwright install chromium` once first.
+
 ## Scripts
 
-| Command             | Description                          |
-| ------------------- | ------------------------------------ |
-| `pnpm dev`          | Start the Vite development server    |
-| `pnpm build`        | Create a production build in `dist/` |
-| `pnpm preview`      | Preview the production build         |
-| `pnpm lint`         | Run Oxlint                           |
-| `pnpm format`       | Format files with Prettier           |
-| `pnpm format:check` | Check files with Prettier            |
-| `pnpm test`         | Run the Vitest suite once            |
-| `pnpm test:watch`   | Run Vitest in watch mode             |
+| Command                    | Description                                    |
+| -------------------------- | ---------------------------------------------- |
+| `pnpm dev`                 | Start the Vite development server              |
+| `pnpm build`               | Create a production build in `dist/`           |
+| `pnpm preview`             | Preview the production build                   |
+| `pnpm lint`                | Run Oxlint                                     |
+| `pnpm format`              | Format files with Prettier                     |
+| `pnpm format:check`        | Check files with Prettier                      |
+| `pnpm test`                | Run the Vitest suite once                      |
+| `pnpm test:watch`          | Run Vitest in watch mode                       |
+| `pnpm test:e2e`            | Playwright PWA/offline tests (see below)       |
+| `pnpm generate-pwa-assets` | Regenerate app icons from `public/favicon.svg` |
 
 ## Project structure
 

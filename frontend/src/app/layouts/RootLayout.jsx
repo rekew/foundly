@@ -8,6 +8,8 @@ import { RouteErrorBoundary } from '../../components/common/RouteErrorBoundary'
 import { Spinner } from '../../components/ui/Spinner'
 import { buttonClasses } from '../../components/ui/styles'
 import { useCurrentUser, useLogout } from '../../features/auth/queries'
+import { ConnectionStatus } from '../../features/pwa/ConnectionStatus'
+import { InstallButton } from '../../features/pwa/InstallButton'
 
 function Logo() {
   return (
@@ -128,6 +130,7 @@ export function RootLayout() {
             )}
           </div>
         </div>
+        <ConnectionStatus />
       </header>
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8">
@@ -143,6 +146,7 @@ export function RootLayout() {
         <Link to="/about" className="underline hover:text-ink">
           About
         </Link>
+        <InstallButton className="mt-3 flex mx-auto w-fit" />
       </footer>
     </div>
   )
