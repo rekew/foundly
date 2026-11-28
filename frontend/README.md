@@ -97,22 +97,25 @@ Do not call Axios directly from components or feature code. Add resource-specifi
 | `src/services/auth.service.js`          | `register`, `login`, `logout`, `getCurrentUser`                                                                                                  |
 | `src/services/items.service.js`         | `listItems`, `listMyItems`, `getItemById`, `createItem`, `updateItem`, `deleteItem`                                                              |
 | `src/services/claims.service.js`        | `createClaim`, `listItemClaims`, `listMyClaims`, `approveClaim`, `rejectClaim`, `withdrawClaim`                                                  |
+| `src/services/profile.service.js`       | `getProfile`, `getPreferences`, `updatePreferences`, `listSavedItems`, `saveItem`, `unsaveItem`                                                  |
 | `src/services/recoveryCases.service.js` | `listRecoveryCases`, `getRecoveryCaseById`, `createRecoveryCase`, `updateRecoveryCase`, `deleteRecoveryCase`, `listCaseMatches`, `claimFromCase` |
 
 Feature code does not call services directly from components. It goes through TanStack Query hooks in `src/features/*/queries.js`, which own the query keys and cache invalidation.
 
 ## App structure
 
-| Path                          | Purpose                                                                   |
-| ----------------------------- | ------------------------------------------------------------------------- |
-| `src/app/layouts/`            | Root layout with header navigation                                        |
-| `src/pages/`                  | Route screens: browse, item detail, report/edit, auth, dashboard          |
-| `src/features/auth/`          | Current-user query, login/register/logout hooks, `RequireAuth`            |
-| `src/features/items/`         | Item queries, categories, card, form, filters, URL search state           |
-| `src/features/claims/`        | Claim queries, claim form, finder review panel                            |
-| `src/features/recoveryCases/` | Lost item reports: queries, status rules, workflow hook, match list, form |
-| `src/components/ui/`          | Buttons, inputs, badges, spinner                                          |
-| `src/components/common/`      | Empty and error states                                                    |
+| Path                          | Purpose                                                                        |
+| ----------------------------- | ------------------------------------------------------------------------------ |
+| `src/app/layouts/`            | Root layout with header navigation                                             |
+| `src/pages/`                  | Route screens: browse, item detail, report/edit, auth, dashboard               |
+| `src/features/auth/`          | Current-user query, login/register/logout hooks, `RequireAuth`                 |
+| `src/features/items/`         | Item queries, categories, card, form, filters, URL search state                |
+| `src/features/claims/`        | Claim queries, claim form, finder review panel                                 |
+| `src/features/profile/`       | Profile and saved-item queries (keyed by user id), save button, saved-item row |
+| `src/features/preferences/`   | `usePreferences` and `PreferencesSync` (account-synced preferences)            |
+| `src/features/recoveryCases/` | Lost item reports: queries, status rules, workflow hook, match list, form      |
+| `src/components/ui/`          | Buttons, inputs, badges, spinner                                               |
+| `src/components/common/`      | Empty and error states                                                         |
 
 | Route                 | Access      | Description                                               |
 | --------------------- | ----------- | --------------------------------------------------------- |
@@ -121,11 +124,14 @@ Feature code does not call services directly from components. It goes through Ta
 | `/items/new`          | Signed in   | Report a found item                                       |
 | `/items/:id/edit`     | Finder only | Edit a listing                                            |
 | `/dashboard`          | Signed in   | Items I found and my claims                               |
+| `/profile`            | Signed in   | Account, activity stats, synced preferences, saved items  |
 | `/reports`            | Signed in   | My lost item reports, grouped by status                   |
 | `/reports/new`        | Signed in   | Report a lost item                                        |
 | `/reports/:id`        | Owner only  | Report status, ranked matches, claim one, track outcome   |
 | `/reports/:id/edit`   | Owner only  | Edit a report (not once recovered)                        |
 | `/login`, `/register` | Public      | Authentication. Both accept `?next=` to return afterwards |
+
+Preferences (page size, card layout) are read from a Jotai atom everywhere. Guests' preferences stay in this browser. For signed-in users the atom is a cache of their account: `PreferencesSync` loads `/me/preferences` after login (on any device) and `usePreferences().update` saves changes back, restoring the account's value if saving fails. Profile queries include the user id in their keys, so cached data never crosses accounts on a shared browser.
 
 The browse page keeps its search in the URL (see `src/features/items/searchParams.js`), so refresh, sharing and back/forward all work: `q`, `category`, `status` (`open` default, `returned`, `all`), `location`, `from`, `to`, `photo` (`yes`/`no`), `sort` (`found_on`, `created_at`, `title`), `order` (`asc`/`desc`), `page` and `limit` (12, 24 or 48). Defaults are left out of the URL, and invalid values fall back to them.
 

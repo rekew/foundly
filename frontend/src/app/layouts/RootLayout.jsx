@@ -73,12 +73,28 @@ export function RootLayout() {
                 >
                   Mine
                 </NavLink>
-                <span
-                  className="hidden max-w-48 truncate text-sm text-muted md:inline"
-                  title={user.email}
+                <NavLink
+                  to="/profile"
+                  className={({ isActive }) =>
+                    `flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm ${
+                      isActive
+                        ? 'bg-black/5 text-ink'
+                        : 'text-muted hover:text-ink'
+                    }`
+                  }
+                  title="Your profile"
+                  aria-label="Your profile"
                 >
-                  {user.email}
-                </span>
+                  <span
+                    className="flex size-7 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white"
+                    aria-hidden
+                  >
+                    {user.email[0].toUpperCase()}
+                  </span>
+                  <span className="hidden max-w-48 truncate md:inline">
+                    {user.email}
+                  </span>
+                </NavLink>
                 <button
                   type="button"
                   onClick={onLogout}
