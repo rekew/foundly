@@ -16,6 +16,7 @@ export default defineConfig({
   testDir: 'e2e',
   timeout: 60_000,
   fullyParallel: false,
+  workers: 1, // the specs share one API and database
   reporter: [['list']],
   use: {
     baseURL: process.env.BASE_URL ?? `http://localhost:${PORT}`,
