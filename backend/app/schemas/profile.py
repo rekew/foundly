@@ -6,6 +6,8 @@ from typing import Literal, Optional
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 # Project Modules
+from app.models.claim import ClaimStatus
+from app.models.item import ItemCategory
 from app.models.user_preferences import CardDensity
 from app.schemas.item import ItemRead
 
@@ -61,3 +63,48 @@ class ProfileRead(BaseModel):
     email: EmailStr
     member_since: datetime
     stats: ProfileStats
+
+
+class DashboardStats(BaseModel):
+    items_found: int
+    items_open: int
+    items_returned: int
+    # Share of found items returned to their owner; None before the first item.
+    return_rate: Optional[float]
+    claims_to_review: int  # pending claims on items I found
+    claims_sent: int
+    claims_pending: int
+    claims_approved: int
+    active_reports: int  # lost item reports still searching or claimed
+
+
+class CategoryBreakdown(BaseModel):
+    category: ItemCategory
+    open: int
+    returned: int
+    total: int
+
+
+class MonthBreakdown(BaseModel):
+    month: str  # YYYY-MM
+    count: int
+
+
+class ClaimStatusBreakdown(BaseModel):
+    status: ClaimStatus
+    count: int
+
+
+class ReviewItem(BaseModel):
+    item_id: int
+    title: str
+    pending_claims: int
+    oldest_claim_at: datetime
+
+
+class DashboardRead(BaseModel):
+    stats: DashboardStats
+    found_by_category: list[CategoryBreakdown]  # categories with items, largest first
+    found_by_month: list[MonthBreakdown]  # last 6 months, oldest first, zeros kept
+    my_claims_by_status: list[ClaimStatusBreakdown]  # every status, zeros kept
+    to_review: list[ReviewItem]  # items with pending claims, oldest claim first

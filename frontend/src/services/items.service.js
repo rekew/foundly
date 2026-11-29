@@ -53,8 +53,12 @@ export function listItems({ signal, ...params } = {}) {
 }
 
 /** @returns {Promise<ItemPage>} */
-export function listMyItems({ signal } = {}) {
-  return apiClient.get('/items/mine', { signal })
+/**
+ * Items the signed-in user reported, optionally narrowed by category/status.
+ * @param {{ category?: string, status?: 'open'|'returned', signal?: AbortSignal }} [params]
+ */
+export function listMyItems({ category, status, signal } = {}) {
+  return apiClient.get('/items/mine', { params: { category, status }, signal })
 }
 
 /** @returns {Promise<Item>} */

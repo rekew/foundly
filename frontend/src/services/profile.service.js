@@ -34,11 +34,34 @@ import { apiClient } from './apiClient'
  * @property {string} email
  * @property {string} member_since
  * @property {ProfileStats} stats
+ *
+ * @typedef {Object} DashboardStats
+ * @property {number} items_found
+ * @property {number} items_open
+ * @property {number} items_returned
+ * @property {number|null} return_rate   0–1, null before the first item
+ * @property {number} claims_to_review   pending claims on items I found
+ * @property {number} claims_sent
+ * @property {number} claims_pending
+ * @property {number} claims_approved
+ * @property {number} active_reports     lost item reports searching or claimed
+ *
+ * @typedef {Object} Dashboard
+ * @property {DashboardStats} stats
+ * @property {{ category: string, open: number, returned: number, total: number }[]} found_by_category
+ * @property {{ month: string, count: number }[]} found_by_month   last 6 months, oldest first
+ * @property {{ status: 'pending'|'approved'|'rejected', count: number }[]} my_claims_by_status
+ * @property {{ item_id: number, title: string, pending_claims: number, oldest_claim_at: string }[]} to_review
  */
 
 /** @returns {Promise<Profile>} */
 export function getProfile({ signal } = {}) {
   return apiClient.get('/me/profile', { signal })
+}
+
+/** Stats and breakdowns for the dashboard. @returns {Promise<Dashboard>} */
+export function getDashboard({ signal } = {}) {
+  return apiClient.get('/me/dashboard', { signal })
 }
 
 /** @returns {Promise<ServerPreferences>} */

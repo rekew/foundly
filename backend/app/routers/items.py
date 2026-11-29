@@ -76,11 +76,18 @@ async def list_items(
 async def list_my_items(
     db: DbSession,
     current_user: CurrentUser,
+    category: Optional[ItemCategory] = None,
+    status: Optional[ItemStatus] = None,
     limit: Limit = 50,
     offset: Offset = 0,
 ) -> ItemPage:
     items, total = await items_service.list_items(
-        db, finder_id=current_user.id, limit=limit, offset=offset
+        db,
+        finder_id=current_user.id,
+        category=category,
+        status=status,
+        limit=limit,
+        offset=offset,
     )
     return ItemPage(items=items, total=total, limit=limit, offset=offset)
 

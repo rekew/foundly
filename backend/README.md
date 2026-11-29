@@ -122,7 +122,7 @@ All routes are exposed under `/api/v1`. Authentication uses a JWT stored in an h
 | Method   | Path                          | Auth     | Description                                                                  |
 | -------- | ----------------------------- | -------- | ---------------------------------------------------------------------------- |
 | `GET`    | `/api/v1/items`               | Public   | List found items. Filters, sorting and paging below                          |
-| `GET`    | `/api/v1/items/mine`          | User     | Items reported by the current user                                           |
+| `GET`    | `/api/v1/items/mine`          | User     | Items reported by the current user. Optional `category`, `status`, `limit` (≤ 50), `offset` |
 | `POST`   | `/api/v1/items`               | User     | Report a found item                                                          |
 | `GET`    | `/api/v1/items/{id}`          | Public   | Item details                                                                 |
 | `PATCH`  | `/api/v1/items/{id}`          | Finder   | Update an item (partial)                                                     |
@@ -171,6 +171,15 @@ Categories: `electronics`, `wallets`, `keys`, `bags`, `clothing`, `documents`, `
 | `GET`    | `/api/v1/me/saved-items`            | Saved found items with private notes, newest first                 |
 | `PUT`    | `/api/v1/me/saved-items/{item_id}`  | Save an item (`201`) or update its `{ note }` (`200`, ≤ 500 chars) |
 | `DELETE` | `/api/v1/me/saved-items/{item_id}`  | Remove a saved item                                                |
+| `GET`    | `/api/v1/me/dashboard`              | Dashboard statistics and breakdowns (below)                        |
+
+`GET /me/dashboard` is calculated from the user's own records on every request:
+
+- `stats`: `items_found`, `items_open`, `items_returned`, `return_rate` (0–1, `null` with no items), `claims_to_review` (pending claims on items I found), `claims_sent`, `claims_pending`, `claims_approved`, `active_reports` (reports searching or claimed).
+- `found_by_category`: `{ category, open, returned, total }` for categories with items, largest first.
+- `found_by_month`: `{ month: "YYYY-MM", count }` for the last 6 calendar months by `found_on`, oldest first, months with no items included.
+- `my_claims_by_status`: `{ status, count }` for every claim status.
+- `to_review`: `{ item_id, title, pending_claims, oldest_claim_at }` for my items with pending claims, oldest claim first.
 
 All `/me` routes require a session (`401` otherwise) and always act on the signed-in user: the user comes from the auth cookie, never from the URL or body, so there is no way to read or change another user's data. Saved items are removed with their item; preferences and saved items are deleted with the user.
 

@@ -155,7 +155,7 @@ describe('direct navigation', () => {
   })
 
   it.each([
-    ['/dashboard', 'My activity'],
+    ['/dashboard', 'Dashboard'],
     ['/profile', 'ann@example.com'],
     ['/reports', 'My lost items'],
     ['/reports/new', 'Report a lost item'],

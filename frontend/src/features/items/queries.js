@@ -10,7 +10,7 @@ import * as itemsService from '../../services/items.service'
 export const itemKeys = {
   all: ['items'],
   list: (params) => ['items', 'list', params],
-  mine: () => ['items', 'mine'],
+  mine: (filters = {}) => ['items', 'mine', filters],
   detail: (id) => ['items', 'detail', String(id)],
 }
 
@@ -22,10 +22,12 @@ export function useItems(params) {
   })
 }
 
-export function useMyItems({ enabled = true } = {}) {
+export function useMyItems({ category, status, enabled = true } = {}) {
+  const filters = { category, status }
   return useFetch({
-    queryKey: itemKeys.mine(),
-    queryFn: ({ signal }) => itemsService.listMyItems({ signal }),
+    queryKey: itemKeys.mine(filters),
+    queryFn: ({ signal }) => itemsService.listMyItems({ ...filters, signal }),
+    placeholderData: keepPreviousData,
     enabled,
   })
 }
