@@ -13,6 +13,7 @@ from app.dependencies.auth import get_current_user
 from app.models.saved_item import SavedItem
 from app.models.user import User
 from app.schemas.profile import (
+    DashboardRead,
     PreferencesRead,
     PreferencesUpdate,
     ProfileRead,
@@ -36,6 +37,11 @@ async def get_profile(db: DbSession, current_user: CurrentUser) -> ProfileRead:
         member_since=current_user.created_at,
         stats=await profile_service.get_stats(db, current_user),
     )
+
+
+@router.get("/dashboard", response_model=DashboardRead)
+async def get_dashboard(db: DbSession, current_user: CurrentUser) -> DashboardRead:
+    return await profile_service.get_dashboard(db, current_user)
 
 
 @router.get("/preferences", response_model=PreferencesRead)
