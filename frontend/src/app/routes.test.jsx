@@ -141,6 +141,7 @@ describe('lazy loading', () => {
 describe('direct navigation', () => {
   it.each([
     ['/', /Lost something\? Someone may have already found it/],
+    ['/items', 'Found items'],
     ['/about', 'About Foundly'],
     ['/login', 'Log in to Foundly'],
     ['/register', 'Create your account'],
@@ -189,8 +190,8 @@ describe('direct navigation', () => {
 
   it('keeps query parameters on direct navigation', async () => {
     signedOut()
-    visit('/?q=wallet&category=wallets&sort=title&order=asc')
-    await screen.findByRole('heading', { level: 1 })
+    visit('/items?q=wallet&category=wallets&sort=title&order=asc')
+    await screen.findByRole('heading', { level: 1, name: 'Found items' })
     await waitFor(() => expect(itemsService.listItems).toHaveBeenCalled())
     expect(itemsService.listItems.mock.calls[0][0]).toMatchObject({
       q: 'wallet',
@@ -198,6 +199,19 @@ describe('direct navigation', () => {
       sort: 'title',
       order: 'asc',
     })
+  })
+
+  it('sends old home-page search links to the items list', async () => {
+    signedOut()
+    visit('/?q=wallet&category=wallets')
+    await screen.findByRole('heading', { level: 1, name: 'Found items' })
+    expect(current.location.pathname).toBe('/items')
+    expect(current.location.search).toBe('?q=wallet&category=wallets')
+    await waitFor(() =>
+      expect(itemsService.listItems).toHaveBeenCalledWith(
+        expect.objectContaining({ q: 'wallet', category: 'wallets' }),
+      ),
+    )
   })
 })
 
@@ -236,5 +250,31 @@ describe('404', () => {
     signedIn()
     visit(url)
     expect(await screen.findByText(message)).toBeTruthy()
+  })
+})
+
+describe('narrow-screen menu', () => {
+  it('opens with the main links and closes after navigating', async () => {
+    signedIn()
+    visit('/about')
+    await screen.findByRole('link', { name: 'Your profile' })
+    const toggle = screen.getByRole('button', { name: 'Open menu' })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+
+    fireEvent.click(toggle)
+    const menu = document.getElementById('mobile-menu')
+    expect(menu).toBeTruthy()
+    expect(
+      [...menu.querySelectorAll('a')].map((a) => a.getAttribute('href')),
+    ).toEqual(['/items', '/about', '/reports', '/dashboard'])
+
+    fireEvent.click(menu.querySelector('a[href="/dashboard"]'))
+    await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
+    expect(document.getElementById('mobile-menu')).toBeNull()
+    expect(
+      screen
+        .getByRole('button', { name: 'Open menu' })
+        .getAttribute('aria-expanded'),
+    ).toBe('false')
   })
 })

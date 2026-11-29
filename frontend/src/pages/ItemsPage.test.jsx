@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as itemsService from '../services/items.service'
 import { setSessionUserAtom } from '../store'
 import { createWrapper } from '../test/utils'
-import { HomePage } from './HomePage'
+import { ItemsPage } from './ItemsPage'
 
 vi.mock('../services/items.service')
 
@@ -52,7 +52,7 @@ const pageOf = (titles, total = titles.length) => ({
   offset: 0,
 })
 
-function renderHome(url = '/') {
+function renderItems(url = '/items') {
   // Match the app's real staleTime so cache behaviour is realistic.
   const { Wrapper, store } = createWrapper({ queries: { staleTime: 30_000 } })
   store.set(setSessionUserAtom, null)
@@ -61,10 +61,10 @@ function renderHome(url = '/') {
       <MemoryRouter initialEntries={[url]}>
         <Routes>
           <Route
-            path="/"
+            path="/items"
             element={
               <>
-                <HomePage />
+                <ItemsPage />
                 <RouterProbe />
               </>
             }
@@ -99,7 +99,7 @@ const DEFAULT_QUERY = {
   offset: 0,
 }
 
-describe('HomePage search and filters', () => {
+describe('ItemsPage search and filters', () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true })
     itemsService.listItems.mockResolvedValue(pageOf(['Wallet']))
@@ -109,8 +109,8 @@ describe('HomePage search and filters', () => {
   describe('refresh', () => {
     it('restores every control and the request from the URL', async () => {
       itemsService.listItems.mockResolvedValue(pageOf(['Wallet'], 100))
-      renderHome(
-        '/?q=wallet&category=keys&status=all&location=gym&from=2026-01-01' +
+      renderItems(
+        '/items?q=wallet&category=keys&status=all&location=gym&from=2026-01-01' +
           '&to=2026-02-01&photo=yes&sort=title&order=asc&page=2&limit=24',
       )
       await tick()
@@ -145,8 +145,8 @@ describe('HomePage search and filters', () => {
     })
 
     it('ignores invalid URL values and requests the defaults', async () => {
-      renderHome(
-        '/?category=spaceship&sort=price&page=-1&limit=999&photo=maybe',
+      renderItems(
+        '/items?category=spaceship&sort=price&page=-1&limit=999&photo=maybe',
       )
       await tick()
       expect(apiCalls()).toEqual([DEFAULT_QUERY])
@@ -156,7 +156,7 @@ describe('HomePage search and filters', () => {
 
   describe('controls update the URL and the request', () => {
     it('applies each filter, resets to page 1, and pushes history', async () => {
-      renderHome('/?page=3')
+      renderItems('/items?page=3')
       await tick()
 
       fireEvent.click(screen.getByRole('button', { name: /bags/i }))
@@ -198,7 +198,7 @@ describe('HomePage search and filters', () => {
     })
 
     it('debounces the location filter', async () => {
-      renderHome()
+      renderItems()
       await tick()
       for (const value of ['g', 'gy', 'gym']) {
         fireEvent.change(control('Location'), { target: { value } })
@@ -212,7 +212,7 @@ describe('HomePage search and filters', () => {
 
     it('pages forward and back', async () => {
       itemsService.listItems.mockResolvedValue(pageOf(['Wallet'], 30))
-      renderHome()
+      renderItems()
       await tick()
       fireEvent.click(screen.getByRole('button', { name: /next/i }))
       await tick()
@@ -225,7 +225,9 @@ describe('HomePage search and filters', () => {
 
     it('clears filters but keeps sort and page size', async () => {
       itemsService.listItems.mockResolvedValue(pageOf([]))
-      renderHome('/?q=x&category=keys&photo=yes&sort=title&order=asc&limit=24')
+      renderItems(
+        '/items?q=x&category=keys&photo=yes&sort=title&order=asc&limit=24',
+      )
       await tick()
       fireEvent.click(
         screen.getByRole('button', { name: /clear filters \(3\)/i }),
@@ -237,7 +239,7 @@ describe('HomePage search and filters', () => {
 
     it('moves a page past the end back to the last page', async () => {
       itemsService.listItems.mockResolvedValue(pageOf(['Wallet'], 20))
-      renderHome('/?page=9')
+      renderItems('/items?page=9')
       await tick()
       await tick()
       expect(urlParams()).toEqual({ page: '2' })
@@ -249,7 +251,7 @@ describe('HomePage search and filters', () => {
       itemsService.listItems.mockImplementation(async ({ category }) =>
         pageOf([category === 'keys' ? 'Car keys' : 'Wallet']),
       )
-      renderHome()
+      renderItems()
       await tick()
       expect(titlesShown()).toEqual(['Wallet'])
 
@@ -282,10 +284,10 @@ describe('HomePage search and filters', () => {
     })
 
     it('does not resend a pending search after navigating away from it', async () => {
-      renderHome('/?q=keys')
+      renderItems('/items?q=keys')
       await tick()
       fireEvent.change(searchBox(), { target: { value: 'keys and wallet' } })
-      await act(() => router.navigate('/?q=bag'))
+      await act(() => router.navigate('/items?q=bag'))
       await tick(1000)
       expect(urlParams()).toEqual({ q: 'bag' })
       expect(apiCalls().map((c) => c.q)).toEqual(['keys', 'bag'])
@@ -294,7 +296,7 @@ describe('HomePage search and filters', () => {
 
   describe('rapid requests', () => {
     it('turns fast typing into a single request', async () => {
-      renderHome()
+      renderItems()
       await tick()
       for (const value of ['w', 'wa', 'wal', 'wall', 'walle', 'wallet']) {
         fireEvent.change(searchBox(), { target: { value } })
@@ -310,7 +312,7 @@ describe('HomePage search and filters', () => {
         ({ sort, signal }) =>
           new Promise((resolve) => pending.push({ sort, signal, resolve })),
       )
-      renderHome()
+      renderItems()
       await tick()
       pending[0].resolve(pageOf(['Initial']))
       await tick()
@@ -336,7 +338,7 @@ describe('HomePage search and filters', () => {
     })
 
     it('does not refetch a search it already has', async () => {
-      renderHome()
+      renderItems()
       await tick()
       fireEvent.click(screen.getByRole('button', { name: /^keys$/i }))
       await tick()
@@ -348,7 +350,7 @@ describe('HomePage search and filters', () => {
     })
 
     it('ignores a search that only differs by whitespace', async () => {
-      renderHome('/?q=wallet')
+      renderItems('/items?q=wallet')
       await tick()
       fireEvent.change(searchBox(), { target: { value: ' wallet  ' } })
       await tick(500)
@@ -357,7 +359,7 @@ describe('HomePage search and filters', () => {
   })
 
   it('submitting the search box searches immediately', async () => {
-    renderHome()
+    renderItems()
     await tick()
     fireEvent.change(searchBox(), { target: { value: 'umbrella' } })
     fireEvent.submit(within(screen.getByRole('search')).getByRole('searchbox'))

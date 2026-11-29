@@ -285,7 +285,7 @@ export function ItemPage() {
       <EmptyState
         title="Item not found"
         action={
-          <Link to="/" className={buttonVariants()}>
+          <Link to="/items" className={buttonVariants()}>
             Browse items
           </Link>
         }
@@ -304,7 +304,7 @@ export function ItemPage() {
   return (
     <div className="space-y-6">
       <Link
-        to="/"
+        to="/items"
         className="inline-flex items-center gap-1 text-sm text-muted hover:text-ink"
       >
         <ArrowLeft className="size-4" aria-hidden /> Back to all items

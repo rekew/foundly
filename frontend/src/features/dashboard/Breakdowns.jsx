@@ -114,7 +114,10 @@ export function ClaimStatusBreakdown({ rows, linkFor }) {
     return (
       <p className="text-sm text-muted">
         You haven't claimed anything yet.{' '}
-        <Link to="/" className="font-medium text-brand-700 hover:underline">
+        <Link
+          to="/items"
+          className="font-medium text-brand-700 hover:underline"
+        >
           Browse found items
         </Link>
       </p>

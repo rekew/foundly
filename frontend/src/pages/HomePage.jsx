@@ -1,13 +1,12 @@
-import { useEffect } from 'react'
-import { Link } from 'react-router'
+import { useState } from 'react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router'
 
 import {
-  ArrowLeft,
   ArrowRight,
-  LayoutGrid,
-  Rows3,
+  Camera,
+  Handshake,
+  MessageSquareText,
   Search,
-  SearchX,
 } from 'lucide-react'
 
 import { LoadingState } from '@/components/common/LoadingState'
@@ -18,64 +17,75 @@ import { ErrorState } from '../components/common/ErrorState'
 import { useCurrentUser } from '../features/auth/queries'
 import { CATEGORIES } from '../features/items/categories'
 import { ItemCard } from '../features/items/ItemCard'
-import { ItemFilters } from '../features/items/ItemFilters'
 import { useItems } from '../features/items/queries'
-import { useItemSearchParams } from '../features/items/useItemSearchParams'
-import { usePreferences } from '../features/preferences/usePreferences'
-import { useDebouncedSearch } from '../hooks/useDebouncedSearch'
 
-const STATUS_FILTERS = [
-  { value: 'open', label: 'Waiting for owner' },
-  { value: 'returned', label: 'Returned' },
-  { value: 'all', label: 'All' },
+/** The newest open items, shown as a preview of the full list. */
+const RECENT_QUERY = {
+  status: 'open',
+  sort: 'created_at',
+  order: 'desc',
+  limit: 8,
+  offset: 0,
+}
+
+const STEPS = [
+  {
+    icon: Camera,
+    title: 'Finders report it',
+    text: 'Whoever picks something up posts where and when they found it.',
+  },
+  {
+    icon: MessageSquareText,
+    title: 'You claim it',
+    text: 'Spot your item and describe something only the owner would know.',
+  },
+  {
+    icon: Handshake,
+    title: 'It gets home',
+    text: 'Once the finder approves, you both get each other’s contact details.',
+  },
 ]
 
-function Chip({ active, onClick, children }) {
+function SectionHeader({ id, title, to, linkLabel }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors ${
-        active
-          ? 'border-brand-600 bg-brand-600 text-white'
-          : 'border-line bg-white text-muted hover:border-brand-200 hover:text-ink'
-      }`}
-    >
-      {children}
-    </button>
+    <div className="mb-4 flex items-end justify-between gap-3">
+      <h2 id={id} className="text-lg font-semibold tracking-tight">
+        {title}
+      </h2>
+      {to && (
+        <Link
+          to={to}
+          className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline"
+        >
+          {linkLabel} <ArrowRight className="size-4" aria-hidden />
+        </Link>
+      )}
+    </div>
   )
 }
 
 export function HomePage() {
+  const location = useLocation()
+  const navigate = useNavigate()
   const { user } = useCurrentUser()
-  const { preferences, update: updatePreferences } = usePreferences()
-  const compact = preferences.cardDensity === 'compact'
-  const {
-    filters,
-    apiParams,
-    setFilters,
-    setPage,
-    clearFilters,
-    activeFilterCount,
-  } = useItemSearchParams()
-  const { q, category, status, page, pageSize } = filters
+  const [term, setTerm] = useState('')
+  const recent = useItems(RECENT_QUERY)
 
-  const items = useItems(apiParams)
-  const search = useDebouncedSearch(q, (term) => setFilters({ q: term }))
+  // Searches used to live on the home page; keep old shared links working.
+  if (location.search) {
+    return <Navigate to={`/items${location.search}`} replace />
+  }
 
-  const total = items.data?.total ?? 0
-  const pageCount = Math.max(1, Math.ceil(total / pageSize))
+  const onSearch = (e) => {
+    e.preventDefault()
+    const q = term.trim()
+    navigate(q ? `/items?${new URLSearchParams({ q })}` : '/items')
+  }
 
-  // A page past the end (old link, or results shrank): go to the last page.
-  const outOfRange =
-    items.isSuccess && !items.isPlaceholderData && page > pageCount
-  useEffect(() => {
-    if (outOfRange) setPage(pageCount, { replace: true })
-  }, [outOfRange, pageCount, setPage])
+  const openCount = recent.data?.total
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-12">
       <section className="rounded-3xl bg-gradient-to-br from-brand-600 to-brand-900 px-6 py-10 text-white sm:px-10 sm:py-14">
         <h1 className="max-w-2xl text-3xl font-semibold tracking-tight sm:text-4xl">
           Lost something? Someone may have already found it.
@@ -87,10 +97,7 @@ export function HomePage() {
         <form
           role="search"
           className="mt-6 flex max-w-xl gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            search.flush()
-          }}
+          onSubmit={onSearch}
         >
           <div className="relative flex-1">
             <Search
@@ -99,8 +106,8 @@ export function HomePage() {
             />
             <Input
               type="search"
-              value={search.draft}
-              onChange={(e) => search.setDraft(e.target.value)}
+              value={term}
+              onChange={(e) => setTerm(e.target.value)}
               placeholder="Wallet, keys, “blue backpack”, a place…"
               aria-label="Search found items"
               className="h-12 pl-9 text-base"
@@ -109,165 +116,107 @@ export function HomePage() {
           <Button
             type="submit"
             size="lg"
-            className="bg-white !text-brand-700 hover:bg-brand-50"
+            className="h-12 bg-white !text-brand-700 hover:bg-brand-50"
           >
             Search
           </Button>
         </form>
-        {!user && (
-          <p className="mt-5 text-sm text-brand-100">
-            Found something?{' '}
-            <Link
-              to="/register?next=/items/new"
-              className="font-medium text-white underline underline-offset-2"
-            >
-              Report it
-            </Link>{' '}
-            and help it get home.
-          </p>
+        <p className="mt-5 text-sm text-brand-100" aria-live="polite">
+          {openCount != null && (
+            <>
+              {openCount} {openCount === 1 ? 'item is' : 'items are'} waiting
+              for their owners.{' '}
+            </>
+          )}
+          <Link
+            to={user ? '/items/new' : '/register?next=/items/new'}
+            className="font-medium text-white underline underline-offset-2"
+          >
+            Found something? Report it
+          </Link>
+        </p>
+      </section>
+
+      <section aria-labelledby="categories">
+        <SectionHeader
+          id="categories"
+          title="Browse by category"
+          to="/items"
+          linkLabel="All found items"
+        />
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {CATEGORIES.map(({ value, label, icon: Icon }) => (
+            <li key={value}>
+              <Link
+                to={`/items?category=${value}`}
+                className="flex items-center gap-3 rounded-xl border border-line bg-white px-4 py-3 text-sm font-medium transition-colors hover:border-brand-200 hover:text-brand-700"
+              >
+                <Icon className="size-5 shrink-0 text-brand-600" aria-hidden />
+                {label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="recent">
+        <SectionHeader
+          id="recent"
+          title="Recently found"
+          to="/items?sort=created_at"
+          linkLabel="See all"
+        />
+        {recent.isLoading ? (
+          <LoadingState />
+        ) : recent.isError ? (
+          <ErrorState error={recent.error} onRetry={recent.retry} />
+        ) : recent.isEmpty ? (
+          <EmptyState title="Nothing reported yet">
+            New items are reported every day. Check back soon.
+          </EmptyState>
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            {recent.data.items.map((item) => (
+              <ItemCard key={item.id} item={item} />
+            ))}
+          </div>
         )}
       </section>
 
-      <section className="space-y-4">
-        <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-          <Chip active={!category} onClick={() => setFilters({ category: '' })}>
-            All categories
-          </Chip>
-          {CATEGORIES.map(({ value, label, icon: Icon }) => (
-            <Chip
-              key={value}
-              active={category === value}
-              onClick={() => setFilters({ category: value })}
+      <section aria-labelledby="how-it-works">
+        <h2
+          id="how-it-works"
+          className="mb-4 text-lg font-semibold tracking-tight"
+        >
+          How it works
+        </h2>
+        <ol className="grid gap-4 sm:grid-cols-3">
+          {STEPS.map(({ icon: Icon, title, text }, i) => (
+            <li
+              key={title}
+              className="rounded-2xl border border-line bg-white p-5"
             >
-              <Icon className="size-4" aria-hidden />
-              {label}
-            </Chip>
-          ))}
-        </div>
-
-        <ItemFilters
-          filters={filters}
-          onChange={setFilters}
-          onPageSizeChange={(size) => {
-            updatePreferences({ pageSize: size })
-            setFilters({ pageSize: size })
-          }}
-          onClear={clearFilters}
-          activeFilterCount={activeFilterCount}
-        />
-
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-muted" aria-live="polite">
-            {items.isSuccess &&
-              `${total} ${total === 1 ? 'item' : 'items'}${q ? ` matching “${q}”` : ''}`}
-          </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() =>
-                updatePreferences({
-                  cardDensity: compact ? 'comfortable' : 'compact',
-                })
-              }
-              aria-pressed={compact}
-              aria-label={
-                compact ? 'Show detailed cards' : 'Show compact cards'
-              }
-              title={compact ? 'Show detailed cards' : 'Show compact cards'}
-              className="flex size-9 items-center justify-center rounded-lg border border-line bg-white text-muted hover:text-ink"
-            >
-              {compact ? (
-                <LayoutGrid className="size-4" aria-hidden />
-              ) : (
-                <Rows3 className="size-4" aria-hidden />
-              )}
-            </button>
-            <div className="flex rounded-lg border border-line bg-white p-0.5">
-              {STATUS_FILTERS.map((f) => (
-                <button
-                  key={f.value}
-                  type="button"
-                  aria-pressed={status === f.value}
-                  onClick={() => setFilters({ status: f.value })}
-                  className={`rounded-md px-3 py-1.5 text-sm transition-colors ${
-                    status === f.value
-                      ? 'bg-brand-50 font-medium text-brand-700'
-                      : 'text-muted hover:text-ink'
-                  }`}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {items.isLoading ? (
-          <LoadingState />
-        ) : items.isError ? (
-          <ErrorState error={items.error} onRetry={items.retry} />
-        ) : items.isEmpty ? (
-          <EmptyState
-            icon={SearchX}
-            title="No matching items yet"
-            action={
-              activeFilterCount > 0 ? (
-                <Button variant="outline" onClick={clearFilters}>
-                  Clear filters
-                </Button>
-              ) : null
-            }
-          >
-            New items are reported every day. Try different words, or check back
-            soon.
-          </EmptyState>
-        ) : (
-          <>
-            <div
-              className={`grid ${
-                compact
-                  ? 'gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'
-                  : 'gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
-              } ${items.isPlaceholderData ? 'opacity-60' : ''}`}
-            >
-              {items.data.items.map((item) => (
-                <ItemCard key={item.id} item={item} compact={compact} />
-              ))}
-            </div>
-            {pageCount > 1 && (
-              <nav
-                className="flex items-center justify-center gap-3 pt-4"
-                aria-label="Pagination"
-              >
-                <button
-                  type="button"
-                  className={buttonVariants({
-                    variant: 'outline',
-                    size: 'sm',
-                  })}
-                  disabled={page <= 1}
-                  onClick={() => setPage(page - 1)}
-                >
-                  <ArrowLeft className="size-4" aria-hidden /> Previous
-                </button>
-                <span className="text-sm text-muted">
-                  Page {page} of {pageCount}
+              <div className="flex items-center gap-3">
+                <span className="rounded-full bg-brand-50 p-2 text-brand-600">
+                  <Icon className="size-5" aria-hidden />
                 </span>
-                <button
-                  type="button"
-                  className={buttonVariants({
-                    variant: 'outline',
-                    size: 'sm',
-                  })}
-                  disabled={page >= pageCount}
-                  onClick={() => setPage(page + 1)}
-                >
-                  Next <ArrowRight className="size-4" aria-hidden />
-                </button>
-              </nav>
-            )}
-          </>
-        )}
+                <span className="text-xs font-medium text-muted">
+                  Step {i + 1}
+                </span>
+              </div>
+              <h3 className="mt-3 font-semibold">{title}</h3>
+              <p className="mt-1 text-sm text-muted">{text}</p>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Link to="/items" className={buttonVariants()}>
+            Browse found items
+          </Link>
+          <Link to="/about" className={buttonVariants({ variant: 'outline' })}>
+            Learn more
+          </Link>
+        </div>
       </section>
     </div>
   )

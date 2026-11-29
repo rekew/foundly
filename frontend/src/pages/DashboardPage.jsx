@@ -336,7 +336,7 @@ function MyClaims({ status }) {
         icon={PackageSearch}
         title="No claims yet"
         action={
-          <Link to="/" className={buttonVariants()}>
+          <Link to="/items" className={buttonVariants()}>
             Browse found items
           </Link>
         }

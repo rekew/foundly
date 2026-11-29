@@ -72,7 +72,7 @@ describe('offline page', () => {
       screen
         .getByRole('link', { name: 'Browse saved items' })
         .getAttribute('href'),
-    ).toBe('/')
+    ).toBe('/items')
   })
 
   it('pages whose data fails while offline show the offline page', () => {

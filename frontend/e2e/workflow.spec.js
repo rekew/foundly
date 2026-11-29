@@ -69,7 +69,7 @@ test.describe('browsing as a guest', () => {
     const { total } = await res.json()
     expect(total).toBeGreaterThanOrEqual(100)
 
-    await page.goto('/?status=all')
+    await page.goto('/items?status=all')
     const count = page.getByText(/^\d+ items?/)
     await expect(count).toHaveText(`${total} items`)
 
@@ -114,7 +114,7 @@ test.describe('browsing as a guest', () => {
   test('item details show at least seven meaningful fields', async ({
     page,
   }) => {
-    await page.goto('/')
+    await page.goto('/items')
     const first = page.locator('a[href^="/items/"]').first()
     const href = await first.getAttribute('href')
     await first.click()
@@ -200,7 +200,7 @@ test('complete signed-in workflow across two users', async ({ browser }) => {
   })
 
   await test.step('the new item is found by search', async () => {
-    await owner.goto('/')
+    await owner.goto('/items')
     await owner.getByLabel('Search found items').fill(`folding umbrella ${RUN}`)
     await expect(owner.getByText(/^1 item matching/)).toBeVisible()
     await owner
@@ -272,7 +272,7 @@ test('complete signed-in workflow across two users', async ({ browser }) => {
     await owner.goto('/profile')
     await expect(owner.getByText('Check with the library desk')).toBeVisible()
     await expect(owner.getByLabel('Items per page')).toHaveValue('24')
-    await owner.goto('/')
+    await owner.goto('/items')
     await expect(owner.locator('a[href^="/items/"] h3')).toHaveCount(24)
   })
 
