@@ -188,7 +188,7 @@ Business rules: finders cannot claim their own items, returned items cannot be c
 
 Successful responses are returned as raw JSON objects. Errors use FastAPI's standard `{ "detail": ... }` shape.
 
-Set `COOKIE_SECURE=true` in production. If the frontend runs on a different site than the backend, use `COOKIE_SAMESITE=none` together with HTTPS and add CSRF protection.
+With `ENVIRONMENT=production` the API refuses to start unless `SECRET_KEY` is a random value of at least 32 characters, `COOKIE_SECURE=true`, and `CORS_ORIGINS` lists real origins (not `*`). `COOKIE_SAMESITE=none` always requires `COOKIE_SECURE=true`. In the deployed setup the frontend proxies `/api` to this service, so the cookie is first-party and `SameSite=Lax` is enough. See [Deployment](../README.md#deployment).
 
 ## Testing and linting
 
