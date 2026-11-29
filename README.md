@@ -20,7 +20,7 @@ The API runs on Render's free plan, which sleeps after 15 minutes without traffi
 - **Found items:** browse 120+ items with search (debounced), 6 filters (category, status, location, found from/to, has photo), sorting, paging, and filters kept in the URL so views can be shared and survive reloads. Item details page, and create / edit / delete for your own items.
 - **Claims:** claim an item with proof of ownership. Finders approve or decline. Approving marks the item returned, declines other pending claims and shares contact details between finder and owner.
 - **Lost item reports (secondary entity):** full management of reports of lost things, ranked matches against found items with an explanation of each score, claiming from a report, and status that follows the claim (searching → claimed → recovered, or closed).
-- **Dashboard:** your found items, claims on them, your claims and their outcomes.
+- **Dashboard:** four statistics (items found with return rate, claims waiting for your review, your claims, active lost item reports) and three breakdowns (found items by category split into open/returned, your claims by status, items found per month), all calculated on the server from your data. Every statistic and breakdown row links to the matching records: the lists below filter by category and status through the URL, and each item with pending claims links to its page to approve or decline.
 - **Profile:** account details, activity stats, saved items with private notes, and preferences (page size, card density) stored on the account so they follow you across devices.
 - **Authentication:** signup and login with JWT in an httpOnly, Secure cookie, password rules (8–128 characters, a number and a special character) validated in the form and on the server, protected routes that return you to the page you asked for, and sessions that renew while in use.
 - **Pages:** Home (items list), About, Item details, Dashboard, Reports, Profile, Login / Register, Offline and 404. Every page except Home and Offline is lazy-loaded.
@@ -222,7 +222,7 @@ The API is versioned under `/api/v1` and documented in three places:
 | Found items      | `GET/POST /items`, `GET /items/mine`, `GET/PATCH/DELETE /items/{id}`, `GET/POST /items/{id}/claims` |
 | Claims           | `GET /claims/mine`, `POST /claims/{id}/approve`, `POST /claims/{id}/reject`, `DELETE /claims/{id}` |
 | Lost item reports | `GET/POST /recovery-cases`, `GET/PATCH/DELETE /recovery-cases/{id}`, `GET /recovery-cases/{id}/matches`, `POST /recovery-cases/{id}/claims` |
-| Profile          | `GET /me/profile`, `GET/PATCH /me/preferences`, `GET /me/saved-items`, `PUT/DELETE /me/saved-items/{item_id}` |
+| Profile          | `GET /me/profile`, `GET /me/dashboard`, `GET/PATCH /me/preferences`, `GET /me/saved-items`, `PUT/DELETE /me/saved-items/{item_id}` |
 
 Authentication is a JWT in the httpOnly `foundly_access_token` cookie, set by `POST /auth/login` (form fields `username` = email and `password`). Errors use FastAPI's `{ "detail": ... }` shape.
 

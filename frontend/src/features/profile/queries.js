@@ -16,6 +16,7 @@ export const profileKeys = {
   profile: (userId) => ['profile', userId, 'summary'],
   preferences: (userId) => ['profile', userId, 'preferences'],
   saved: (userId) => ['profile', userId, 'saved'],
+  dashboard: (userId) => ['profile', userId, 'dashboard'],
 }
 
 export function useProfile() {
@@ -24,6 +25,18 @@ export function useProfile() {
     queryKey: profileKeys.profile(user?.id),
     queryFn: ({ signal }) => profileService.getProfile({ signal }),
     enabled: Boolean(user),
+  })
+}
+
+/** Always refetched on mount: it summarises data that other pages change. */
+export function useDashboard() {
+  const { user } = useCurrentUser()
+  return useFetch({
+    queryKey: profileKeys.dashboard(user?.id),
+    queryFn: ({ signal }) => profileService.getDashboard({ signal }),
+    enabled: Boolean(user),
+    refetchOnMount: 'always',
+    isEmpty: () => false,
   })
 }
 
