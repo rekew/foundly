@@ -252,3 +252,29 @@ describe('404', () => {
     expect(await screen.findByText(message)).toBeTruthy()
   })
 })
+
+describe('narrow-screen menu', () => {
+  it('opens with the main links and closes after navigating', async () => {
+    signedIn()
+    visit('/about')
+    await screen.findByRole('link', { name: 'Your profile' })
+    const toggle = screen.getByRole('button', { name: 'Open menu' })
+    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+
+    fireEvent.click(toggle)
+    const menu = document.getElementById('mobile-menu')
+    expect(menu).toBeTruthy()
+    expect(
+      [...menu.querySelectorAll('a')].map((a) => a.getAttribute('href')),
+    ).toEqual(['/items', '/about', '/reports', '/dashboard'])
+
+    fireEvent.click(menu.querySelector('a[href="/dashboard"]'))
+    await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
+    expect(document.getElementById('mobile-menu')).toBeNull()
+    expect(
+      screen
+        .getByRole('button', { name: 'Open menu' })
+        .getAttribute('aria-expanded'),
+    ).toBe('false')
+  })
+})
