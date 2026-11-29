@@ -1,0 +1,41 @@
+# Render Blueprint: PostgreSQL + the FastAPI backend.
+# Dashboard → New → Blueprint → pick this repository.
+# The frontend is deployed separately on Vercel (see frontend/vercel.json).
+databases:
+  - name: foundly-db
+    plan: free
+    region: frankfurt
+    databaseName: foundly
+    user: foundly
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: foundly-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: foundly-db
+          property: connectionString
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false # set to the Vercel URL, e.g. https://foundly-app.vercel.app
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAMESITE
+        value: lax
+      - key: ACCESS_TOKEN_EXPIRE_MINUTES
+        value: "10080"
+      - key: SEED_DEMO_DATA
+        value: "true"
