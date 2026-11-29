@@ -121,7 +121,8 @@ Feature code does not call services directly from components. It goes through Ta
 | Route                 | Access      | Description                                                               |
 | --------------------- | ----------- | ------------------------------------------------------------------------- |
 | `/about`              | Public      | What Foundly is, how it works, live totals                                |
-| `/`                   | Public      | Search, filter, sort and page found items (state in URL)                  |
+| `/`                   | Public      | Home: search box, categories, recently found items, how it works          |
+| `/items`              | Public      | Items list: search, filter, sort and page found items (state in URL)      |
 | `/items/:id`          | Public      | Item details. Claim it, or review claims if you found it                  |
 | `/items/new`          | Signed in   | Report a found item                                                       |
 | `/items/:id/edit`     | Finder only | Edit a listing                                                            |
@@ -134,7 +135,7 @@ Feature code does not call services directly from components. It goes through Ta
 | `/login`, `/register` | Public      | Authentication. Both accept `?next=` to return afterwards                 |
 | `*`                   | Public      | Not found page, inside the layout; the URL is kept                        |
 
-Every page except Home and 404 is loaded on demand with `React.lazy` (see `src/App.jsx`), so the first load only downloads what the home page needs. `RootLayout` wraps the routes in `<Suspense>` (page spinner) and `RouteErrorBoundary` (shows a retry if a page's code fails to download). Deep links need the host to serve `index.html` for unknown paths (`vite preview` does).
+Every page except Home, Items, Offline and 404 is loaded on demand with `React.lazy` (see `src/App.jsx`), so the first load only downloads what the home page needs and the cached list still opens offline. Old search links on `/` (`/?q=…`) redirect to `/items` with the same query. `RootLayout` wraps the routes in `<Suspense>` (page spinner) and `RouteErrorBoundary` (shows a retry if a page's code fails to download). Deep links need the host to serve `index.html` for unknown paths (`vite preview` does).
 
 Authentication: the signup form checks the email, a matching confirmation and the password rules (8+ characters, a number, a special character; mirrored from the backend in `features/auth/passwordRules.js`) with a live checklist, and server errors appear on the matching field or above the form. The session is checked on load (`AuthSync`) with a loading state and an error state with retry; protected routes (`RequireAuth`) redirect guests to `/login?next=…`; a `401` from any API call signs the app out.
 

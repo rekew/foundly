@@ -114,7 +114,7 @@ export function AboutPage() {
       </section>
 
       <section className="flex flex-wrap justify-center gap-3">
-        <Link to="/" className={buttonVariants()}>
+        <Link to="/items" className={buttonVariants()}>
           Browse found items
         </Link>
         <Link

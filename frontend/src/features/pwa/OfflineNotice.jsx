@@ -30,7 +30,7 @@ export function OfflineNotice({ onRetry }) {
             Try again
           </Button>
         )}
-        <Link to="/" className={buttonVariants()}>
+        <Link to="/items" className={buttonVariants()}>
           Browse saved items
         </Link>
       </div>

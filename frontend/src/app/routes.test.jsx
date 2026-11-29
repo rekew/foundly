@@ -141,6 +141,7 @@ describe('lazy loading', () => {
 describe('direct navigation', () => {
   it.each([
     ['/', /Lost something\? Someone may have already found it/],
+    ['/items', 'Found items'],
     ['/about', 'About Foundly'],
     ['/login', 'Log in to Foundly'],
     ['/register', 'Create your account'],
@@ -189,8 +190,8 @@ describe('direct navigation', () => {
 
   it('keeps query parameters on direct navigation', async () => {
     signedOut()
-    visit('/?q=wallet&category=wallets&sort=title&order=asc')
-    await screen.findByRole('heading', { level: 1 })
+    visit('/items?q=wallet&category=wallets&sort=title&order=asc')
+    await screen.findByRole('heading', { level: 1, name: 'Found items' })
     await waitFor(() => expect(itemsService.listItems).toHaveBeenCalled())
     expect(itemsService.listItems.mock.calls[0][0]).toMatchObject({
       q: 'wallet',
@@ -198,6 +199,19 @@ describe('direct navigation', () => {
       sort: 'title',
       order: 'asc',
     })
+  })
+
+  it('sends old home-page search links to the items list', async () => {
+    signedOut()
+    visit('/?q=wallet&category=wallets')
+    await screen.findByRole('heading', { level: 1, name: 'Found items' })
+    expect(current.location.pathname).toBe('/items')
+    expect(current.location.search).toBe('?q=wallet&category=wallets')
+    await waitFor(() =>
+      expect(itemsService.listItems).toHaveBeenCalledWith(
+        expect.objectContaining({ q: 'wallet', category: 'wallets' }),
+      ),
+    )
   })
 })
 

@@ -222,7 +222,7 @@ function SavedItemsPanel() {
             icon={Bookmark}
             title="Nothing saved yet"
             action={
-              <Link to="/" className={buttonVariants()}>
+              <Link to="/items" className={buttonVariants()}>
                 Browse found items
               </Link>
             }

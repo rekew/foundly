@@ -4,11 +4,12 @@ import { Route, Routes } from 'react-router'
 import { RootLayout } from './app/layouts/RootLayout'
 import { RequireAuth } from './features/auth/RequireAuth'
 import { HomePage } from './pages/HomePage'
+import { ItemsPage } from './pages/ItemsPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { OfflinePage } from './pages/OfflinePage'
 
 /**
- * Pages other than Home, 404 and Offline are split into their own chunks and loaded on
+ * Pages other than Home, Items, 404 and Offline are split into their own chunks and loaded on
  * first visit. RootLayout wraps the outlet in <Suspense> (spinner) and an
  * error boundary (failed downloads). Pages use named exports, so map the
  * export to `default` for React.lazy.
@@ -47,6 +48,7 @@ export default function App() {
         <Route path="about" element={<AboutPage />} />
         <Route path="login" element={<AuthPage mode="login" />} />
         <Route path="register" element={<AuthPage mode="register" />} />
+        <Route path="items" element={<ItemsPage />} />
         <Route path="items/new" element={protect(<NewItemPage />)} />
         <Route path="items/:id" element={<ItemPage />} />
         <Route path="items/:id/edit" element={protect(<EditItemPage />)} />
