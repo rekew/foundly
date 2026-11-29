@@ -32,7 +32,7 @@ The API runs on Render's free plan, which sleeps after 15 minutes without traffi
 
 | Layer            | Technology                                                          |
 | ---------------- | ------------------------------------------------------------------- |
-| Frontend         | React, Vite, JavaScript, Tailwind CSS, Jotai, TanStack Query, Axios |
+| Frontend         | React, Vite, JavaScript, Tailwind CSS, shadcn/ui, Jotai, TanStack Query, Axios |
 | Forms            | React Hook Form, Zod                                                |
 | Frontend tooling | Oxlint, Prettier                                                    |
 | Backend          | Python, FastAPI, SQLAlchemy (async), PostgreSQL, Alembic            |

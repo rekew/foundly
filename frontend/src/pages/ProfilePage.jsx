@@ -10,10 +10,12 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { FormField } from '@/components/common/FormField'
+import { LoadingState } from '@/components/common/LoadingState'
+import { buttonVariants } from '@/components/ui/button'
+import { NativeSelect } from '@/components/ui/native-select'
 import { EmptyState } from '../components/common/EmptyState'
 import { ErrorState } from '../components/common/ErrorState'
-import { Spinner } from '../components/ui/Spinner'
-import { buttonClasses } from '../components/ui/styles'
 import { usePreferences } from '../features/preferences/usePreferences'
 import {
   useProfile,
@@ -62,7 +64,7 @@ function StatTile({ to, icon: Icon, label, value, detail }) {
 
 function AccountPanel() {
   const profile = useProfile()
-  if (profile.isLoading) return <Spinner />
+  if (profile.isLoading) return <LoadingState />
   if (profile.isError) {
     return <ErrorState error={profile.error} onRetry={profile.retry} />
   }
@@ -140,20 +142,21 @@ function PreferencesPanel() {
       }
     >
       <div className="grid gap-5 sm:grid-cols-2">
-        <label className="block space-y-1.5 text-sm font-medium">
-          Items per page
-          <select
-            value={preferences.pageSize}
-            onChange={(e) => change({ pageSize: Number(e.target.value) })}
-            className="block h-10 w-full rounded-lg border border-line bg-white px-3 text-sm font-normal"
-          >
-            {PAGE_SIZES.map((size) => (
-              <option key={size} value={size}>
-                {size}
-              </option>
-            ))}
-          </select>
-        </label>
+        <FormField label="Items per page">
+          {(a11y) => (
+            <NativeSelect
+              {...a11y}
+              value={preferences.pageSize}
+              onChange={(e) => change({ pageSize: Number(e.target.value) })}
+            >
+              {PAGE_SIZES.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </NativeSelect>
+          )}
+        </FormField>
         <fieldset className="space-y-1.5">
           <legend className="text-sm font-medium">Card layout</legend>
           <div className="flex gap-2">
@@ -211,7 +214,7 @@ function SavedItemsPanel() {
     <section id="saved" className="scroll-mt-24">
       <Panel title="Saved items">
         {saved.isLoading ? (
-          <Spinner />
+          <LoadingState />
         ) : saved.isError ? (
           <ErrorState error={saved.error} onRetry={saved.retry} />
         ) : saved.isEmpty ? (
@@ -219,7 +222,7 @@ function SavedItemsPanel() {
             icon={Bookmark}
             title="Nothing saved yet"
             action={
-              <Link to="/" className={buttonClasses()}>
+              <Link to="/" className={buttonVariants()}>
                 Browse found items
               </Link>
             }

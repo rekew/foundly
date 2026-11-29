@@ -2,22 +2,22 @@
 export const CASE_STATUS = {
   searching: {
     label: 'Searching',
-    tone: 'brand',
+    tone: 'secondary',
     hint: 'Check the possible matches below and claim the one that is yours.',
   },
   claimed: {
     label: 'Claim sent',
-    tone: 'amber',
+    tone: 'warning',
     hint: 'The finder is reviewing your claim. We will show their contact here once they approve it.',
   },
   recovered: {
     label: 'Recovered',
-    tone: 'green',
+    tone: 'success',
     hint: 'The finder approved your claim. Contact them to arrange the hand-over.',
   },
   closed: {
     label: 'Closed',
-    tone: 'neutral',
+    tone: 'outline',
     hint: 'You closed this report. Reopen it to keep looking.',
   },
 }
@@ -55,7 +55,7 @@ export function getCaseStep(status) {
 
 /** Bucket a 0–100 match score for display. */
 export function matchStrength(score) {
-  if (score >= 75) return { label: 'Strong match', tone: 'green' }
-  if (score >= 55) return { label: 'Possible match', tone: 'amber' }
-  return { label: 'Weak match', tone: 'neutral' }
+  if (score >= 75) return { label: 'Strong match', tone: 'success' }
+  if (score >= 55) return { label: 'Possible match', tone: 'warning' }
+  return { label: 'Weak match', tone: 'outline' }
 }

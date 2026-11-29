@@ -95,6 +95,9 @@ const pwa = VitePWA({
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss(), pwa],
+  resolve: {
+    alias: { '@': new URL('./src', import.meta.url).pathname },
+  },
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.{js,jsx}'],

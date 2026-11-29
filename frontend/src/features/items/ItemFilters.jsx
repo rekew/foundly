@@ -2,7 +2,9 @@ import { useState } from 'react'
 
 import { X } from 'lucide-react'
 
-import { Field, Input, Select } from '../../components/ui/Field'
+import { FormField } from '@/components/common/FormField'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
 import { useDebouncedSearch } from '../../hooks/useDebouncedSearch'
 import { PAGE_SIZES } from '../../store'
 import { SORT_OPTIONS } from './searchParams'
@@ -29,7 +31,7 @@ export function ItemFilters({
   return (
     <div className="grid gap-3 rounded-2xl border border-line bg-white p-4 sm:grid-cols-2 lg:grid-cols-6">
       <div className="lg:col-span-2">
-        <Field label="Location">
+        <FormField label="Location">
           {(a11y) => (
             <Input
               {...a11y}
@@ -40,9 +42,9 @@ export function ItemFilters({
               placeholder="Library, gym, bus 12…"
             />
           )}
-        </Field>
+        </FormField>
       </div>
-      <Field label="Found from">
+      <FormField label="Found from">
         {(a11y) => (
           <Input
             {...a11y}
@@ -52,8 +54,8 @@ export function ItemFilters({
             onChange={(e) => onChange({ from: e.target.value })}
           />
         )}
-      </Field>
-      <Field label="Found to">
+      </FormField>
+      <FormField label="Found to">
         {(a11y) => (
           <Input
             {...a11y}
@@ -64,10 +66,10 @@ export function ItemFilters({
             onChange={(e) => onChange({ to: e.target.value })}
           />
         )}
-      </Field>
-      <Field label="Photo">
+      </FormField>
+      <FormField label="Photo">
         {(a11y) => (
-          <Select
+          <NativeSelect
             {...a11y}
             value={filters.photo}
             onChange={(e) => onChange({ photo: e.target.value })}
@@ -75,12 +77,12 @@ export function ItemFilters({
             <option value="">Any</option>
             <option value="yes">With photo</option>
             <option value="no">Without photo</option>
-          </Select>
+          </NativeSelect>
         )}
-      </Field>
-      <Field label="Sort by">
+      </FormField>
+      <FormField label="Sort by">
         {(a11y) => (
-          <Select
+          <NativeSelect
             {...a11y}
             value={sortValue(filters)}
             onChange={(e) => {
@@ -93,23 +95,24 @@ export function ItemFilters({
                 {o.label}
               </option>
             ))}
-          </Select>
+          </NativeSelect>
         )}
-      </Field>
+      </FormField>
       <div className="flex items-end justify-between gap-3 sm:col-span-2 lg:col-span-6">
         <label className="flex items-center gap-2 text-sm text-muted">
           Per page
-          <select
+          <NativeSelect
+            size="sm"
             value={filters.pageSize}
             onChange={(e) => onPageSizeChange(Number(e.target.value))}
-            className="h-9 rounded-lg border border-line bg-white px-2 text-sm text-ink"
+            className="text-ink"
           >
             {PAGE_SIZES.map((size) => (
               <option key={size} value={size}>
                 {size}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
         {activeFilterCount > 0 && (
           <button

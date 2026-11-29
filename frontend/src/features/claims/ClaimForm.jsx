@@ -2,8 +2,10 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
-import { Button } from '../../components/ui/Button'
-import { Field, Select, Textarea } from '../../components/ui/Field'
+import { FormField } from '@/components/common/FormField'
+import { Button } from '@/components/ui/button'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Textarea } from '@/components/ui/textarea'
 
 const schema = z.object({
   message: z
@@ -46,29 +48,29 @@ export function ClaimForm({
 
   return (
     <form noValidate onSubmit={handleSubmit(submit)} className="space-y-4">
-      <Field
+      <FormField
         label="Why is this yours?"
         error={errors.message?.message}
         hint="Describe something that isn't in the listing: contents, marks, a name, where you lost it."
       >
         {(a11y) => <Textarea {...a11y} rows={4} {...register('message')} />}
-      </Field>
+      </FormField>
       {reports.length > 0 && (
-        <Field
+        <FormField
           label="Link to your lost item report"
           hint="The finder sees your report next to the claim, and the report tracks the outcome."
         >
           {(a11y) => (
-            <Select {...a11y} {...register('reportId')}>
+            <NativeSelect {...a11y} {...register('reportId')}>
               <option value="">Don&apos;t link a report</option>
               {reports.map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.title}
                 </option>
               ))}
-            </Select>
+            </NativeSelect>
           )}
-        </Field>
+        </FormField>
       )}
       <Button type="submit" loading={submitting} className="w-full">
         Claim this item

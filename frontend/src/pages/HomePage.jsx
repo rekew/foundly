@@ -10,12 +10,11 @@ import {
   SearchX,
 } from 'lucide-react'
 
+import { LoadingState } from '@/components/common/LoadingState'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { EmptyState } from '../components/common/EmptyState'
 import { ErrorState } from '../components/common/ErrorState'
-import { Button } from '../components/ui/Button'
-import { Input } from '../components/ui/Field'
-import { Spinner } from '../components/ui/Spinner'
-import { buttonClasses } from '../components/ui/styles'
 import { useCurrentUser } from '../features/auth/queries'
 import { CATEGORIES } from '../features/items/categories'
 import { ItemCard } from '../features/items/ItemCard'
@@ -204,7 +203,7 @@ export function HomePage() {
         </div>
 
         {items.isLoading ? (
-          <Spinner />
+          <LoadingState />
         ) : items.isError ? (
           <ErrorState error={items.error} onRetry={items.retry} />
         ) : items.isEmpty ? (
@@ -213,7 +212,7 @@ export function HomePage() {
             title="No matching items yet"
             action={
               activeFilterCount > 0 ? (
-                <Button variant="secondary" onClick={clearFilters}>
+                <Button variant="outline" onClick={clearFilters}>
                   Clear filters
                 </Button>
               ) : null
@@ -242,8 +241,8 @@ export function HomePage() {
               >
                 <button
                   type="button"
-                  className={buttonClasses({
-                    variant: 'secondary',
+                  className={buttonVariants({
+                    variant: 'outline',
                     size: 'sm',
                   })}
                   disabled={page <= 1}
@@ -256,8 +255,8 @@ export function HomePage() {
                 </span>
                 <button
                   type="button"
-                  className={buttonClasses({
-                    variant: 'secondary',
+                  className={buttonVariants({
+                    variant: 'outline',
                     size: 'sm',
                   })}
                   disabled={page >= pageCount}

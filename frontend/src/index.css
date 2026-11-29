@@ -1,5 +1,13 @@
 @import 'tailwindcss';
 
+/*
+ * Design tokens. The brand/ink/muted/line/canvas scale is the app's own
+ * palette; the shadcn/ui variables below are mapped onto it so generated
+ * components (src/components/ui) match the rest of the app.
+ *
+ * `muted` stays the app's secondary text colour (text-muted); shadcn's
+ * muted surface colour is not used, its text colour is muted-foreground.
+ */
 @theme {
   --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
 
@@ -23,6 +31,55 @@
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+
+  --radius: 0.5rem;
+  --background: #f7f8f7;
+  --foreground: #17201f;
+  --card: #ffffff;
+  --card-foreground: #17201f;
+  --popover: #ffffff;
+  --popover-foreground: #17201f;
+  --primary: #0f766e;
+  --primary-foreground: #ffffff;
+  --secondary: #effaf8;
+  --secondary-foreground: #0d5f59;
+  --muted-foreground: #5b6766;
+  --accent: #f1f4f3;
+  --accent-foreground: #17201f;
+  --destructive: #dc2626;
+  --border: #e3e8e7;
+  --input: #e3e8e7;
+  --ring: #14a093;
+}
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
 }
 
 body {

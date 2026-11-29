@@ -1,6 +1,6 @@
 import { Download } from 'lucide-react'
 
-import { buttonClasses } from '../../components/ui/styles'
+import { buttonVariants } from '@/components/ui/button'
 import { useInstallPrompt } from './useInstallPrompt'
 
 /** "Install app" button; renders nothing when the browser can't install. */
@@ -15,7 +15,7 @@ export function InstallButton({
     <button
       type="button"
       onClick={install}
-      className={`${buttonClasses({ variant, size })} ${className}`}
+      className={`${buttonVariants({ variant, size })} ${className}`}
     >
       <Download className="size-4" aria-hidden /> Install app
     </button>

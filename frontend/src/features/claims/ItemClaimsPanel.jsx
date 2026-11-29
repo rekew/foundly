@@ -1,9 +1,9 @@
 import { Check, Inbox, Mail, X } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { LoadingState } from '@/components/common/LoadingState'
+import { Button } from '@/components/ui/button'
 import { ErrorState } from '../../components/common/ErrorState'
-import { Button } from '../../components/ui/Button'
-import { Spinner } from '../../components/ui/Spinner'
 import { getErrorMessage } from '../../utils/errors'
 import { formatDate, formatDateTime } from '../../utils/format'
 import { ClaimStatusBadge } from './ClaimStatusBadge'
@@ -36,7 +36,7 @@ export function ItemClaimsPanel({ item }) {
     )
   }
 
-  if (claims.isLoading) return <Spinner label="Loading claims…" />
+  if (claims.isLoading) return <LoadingState label="Loading claims…" />
   if (claims.isError)
     return <ErrorState error={claims.error} onRetry={claims.retry} />
 
@@ -98,7 +98,7 @@ export function ItemClaimsPanel({ item }) {
                 </Button>
                 <Button
                   size="sm"
-                  variant="secondary"
+                  variant="outline"
                   loading={busy && review.variables?.decision === 'reject'}
                   disabled={review.isPending}
                   onClick={() => decide(claim, 'reject')}

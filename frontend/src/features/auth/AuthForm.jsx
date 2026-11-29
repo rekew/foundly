@@ -5,8 +5,9 @@ import { CircleAlert, CircleCheck, CircleX, Eye, EyeOff } from 'lucide-react'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 
-import { Button } from '../../components/ui/Button'
-import { Field, Input } from '../../components/ui/Field'
+import { FormField } from '@/components/common/FormField'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { authErrorToForm } from './authErrors'
 import { checkPassword, PASSWORD_MAX, PASSWORD_RULES } from './passwordRules'
 
@@ -139,7 +140,7 @@ export function AuthForm({ mode, onSubmit, submitting }) {
           {errors.root.message}
         </p>
       )}
-      <Field label="Email" error={errors.email?.message}>
+      <FormField label="Email" error={errors.email?.message}>
         {(a11y) => (
           <Input
             {...a11y}
@@ -148,8 +149,8 @@ export function AuthForm({ mode, onSubmit, submitting }) {
             {...register('email')}
           />
         )}
-      </Field>
-      <Field
+      </FormField>
+      <FormField
         label="Password"
         error={isRegister ? undefined : errors.password?.message}
       >
@@ -162,7 +163,7 @@ export function AuthForm({ mode, onSubmit, submitting }) {
             {...register('password')}
           />
         )}
-      </Field>
+      </FormField>
       {isRegister && (
         <>
           <PasswordChecklist control={control} />
@@ -171,7 +172,7 @@ export function AuthForm({ mode, onSubmit, submitting }) {
               {errors.password.message}
             </p>
           )}
-          <Field label="Confirm password" error={errors.confirm?.message}>
+          <FormField label="Confirm password" error={errors.confirm?.message}>
             {(a11y) => (
               <Input
                 {...a11y}
@@ -180,7 +181,7 @@ export function AuthForm({ mode, onSubmit, submitting }) {
                 {...register('confirm')}
               />
             )}
-          </Field>
+          </FormField>
         </>
       )}
       <Button type="submit" loading={submitting} className="w-full">

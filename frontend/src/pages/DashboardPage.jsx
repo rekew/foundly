@@ -11,10 +11,10 @@ import {
   X,
 } from 'lucide-react'
 
+import { LoadingState } from '@/components/common/LoadingState'
+import { buttonVariants } from '@/components/ui/button'
 import { EmptyState } from '../components/common/EmptyState'
 import { ErrorState } from '../components/common/ErrorState'
-import { Spinner } from '../components/ui/Spinner'
-import { buttonClasses } from '../components/ui/styles'
 import { ClaimStatusBadge } from '../features/claims/ClaimStatusBadge'
 import { useMyClaims } from '../features/claims/queries'
 import {
@@ -183,8 +183,8 @@ function ToReview({ items }) {
                   </span>
                 </span>
                 <span
-                  className={buttonClasses({
-                    variant: 'secondary',
+                  className={buttonVariants({
+                    variant: 'outline',
                     size: 'sm',
                   })}
                 >
@@ -201,7 +201,7 @@ function ToReview({ items }) {
 
 function Overview() {
   const dashboard = useDashboard()
-  if (dashboard.isLoading) return <Spinner />
+  if (dashboard.isLoading) return <LoadingState />
   if (dashboard.isError) {
     return <ErrorState error={dashboard.error} onRetry={dashboard.retry} />
   }
@@ -284,7 +284,7 @@ function StatusFilter({ tab, current, statuses, category }) {
 
 function FoundItems({ status, category }) {
   const items = useMyItems({ status, category })
-  if (items.isLoading) return <Spinner />
+  if (items.isLoading) return <LoadingState />
   if (items.isError)
     return <ErrorState error={items.error} onRetry={items.retry} />
   if (items.isEmpty) {
@@ -302,7 +302,7 @@ function FoundItems({ status, category }) {
         icon={HandHeart}
         title="You haven't reported anything yet"
         action={
-          <Link to="/items/new" className={buttonClasses()}>
+          <Link to="/items/new" className={buttonVariants()}>
             <Plus className="size-4" aria-hidden /> Report found item
           </Link>
         }
@@ -327,7 +327,7 @@ function FoundItems({ status, category }) {
 
 function MyClaims({ status }) {
   const claims = useMyClaims()
-  if (claims.isLoading) return <Spinner />
+  if (claims.isLoading) return <LoadingState />
   if (claims.isError)
     return <ErrorState error={claims.error} onRetry={claims.retry} />
   if (claims.isEmpty) {
@@ -336,7 +336,7 @@ function MyClaims({ status }) {
         icon={PackageSearch}
         title="No claims yet"
         action={
-          <Link to="/" className={buttonClasses()}>
+          <Link to="/" className={buttonVariants()}>
             Browse found items
           </Link>
         }
@@ -452,12 +452,12 @@ export function DashboardPage() {
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to="/items/new" className={buttonClasses()}>
+          <Link to="/items/new" className={buttonVariants()}>
             <Plus className="size-4" aria-hidden /> Report found item
           </Link>
           <Link
             to="/reports/new"
-            className={buttonClasses({ variant: 'secondary' })}
+            className={buttonVariants({ variant: 'outline' })}
           >
             Report lost item
           </Link>

@@ -2,8 +2,11 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
-import { Button } from '../../components/ui/Button'
-import { Field, Input, Select, Textarea } from '../../components/ui/Field'
+import { FormField } from '@/components/common/FormField'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Textarea } from '@/components/ui/textarea'
 import { todayIso } from '../../utils/format'
 import { CATEGORIES, CATEGORY_VALUES } from '../items/categories'
 
@@ -49,7 +52,7 @@ export function RecoveryCaseForm({
 
   return (
     <form noValidate className="space-y-5" onSubmit={handleSubmit(onSubmit)}>
-      <Field label="What did you lose?" error={errors.title?.message}>
+      <FormField label="What did you lose?" error={errors.title?.message}>
         {(a11y) => (
           <Input
             {...a11y}
@@ -57,11 +60,11 @@ export function RecoveryCaseForm({
             {...register('title')}
           />
         )}
-      </Field>
+      </FormField>
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Category" error={errors.category?.message}>
+        <FormField label="Category" error={errors.category?.message}>
           {(a11y) => (
-            <Select {...a11y} {...register('category')}>
+            <NativeSelect {...a11y} {...register('category')}>
               <option value="" disabled>
                 Choose…
               </option>
@@ -70,10 +73,13 @@ export function RecoveryCaseForm({
                   {c.label}
                 </option>
               ))}
-            </Select>
+            </NativeSelect>
           )}
-        </Field>
-        <Field label="When did you lose it?" error={errors.lost_on?.message}>
+        </FormField>
+        <FormField
+          label="When did you lose it?"
+          error={errors.lost_on?.message}
+        >
           {(a11y) => (
             <Input
               {...a11y}
@@ -82,9 +88,9 @@ export function RecoveryCaseForm({
               {...register('lost_on')}
             />
           )}
-        </Field>
+        </FormField>
       </div>
-      <Field
+      <FormField
         label="Where did you lose it?"
         error={errors.location?.message}
         hint="The place you last had it. Used to find items found nearby."
@@ -96,14 +102,14 @@ export function RecoveryCaseForm({
             {...register('location')}
           />
         )}
-      </Field>
-      <Field
+      </FormField>
+      <FormField
         label="Description"
         error={errors.description?.message}
         hint="Colour, brand, what was inside, marks. Only you and finders you claim from see this."
       >
         {(a11y) => <Textarea {...a11y} rows={4} {...register('description')} />}
-      </Field>
+      </FormField>
       <Button type="submit" loading={submitting} className="w-full sm:w-auto">
         {submitLabel}
       </Button>

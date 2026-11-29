@@ -2,8 +2,8 @@ import { Navigate, useNavigate, useParams } from 'react-router'
 
 import { toast } from 'sonner'
 
+import { LoadingState } from '@/components/common/LoadingState'
 import { ErrorState } from '../components/common/ErrorState'
-import { Spinner } from '../components/ui/Spinner'
 import { useCurrentUser } from '../features/auth/queries'
 import { ItemForm } from '../features/items/ItemForm'
 import {
@@ -59,7 +59,7 @@ export function EditItemPage() {
   const item = useItem(id)
   const updateItem = useUpdateItem(id)
 
-  if (item.isLoading) return <Spinner />
+  if (item.isLoading) return <LoadingState />
   if (item.isError) {
     return item.error?.status === 404 ? (
       <NotFoundPage />

@@ -2,7 +2,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 
 import { toast } from 'sonner'
 
-import { Spinner } from '../components/ui/Spinner'
+import { LoadingState } from '@/components/common/LoadingState'
 import { AuthForm } from '../features/auth/AuthForm'
 import { useCurrentUser, useLogin, useRegister } from '../features/auth/queries'
 
@@ -22,7 +22,7 @@ export function AuthPage({ mode }) {
 
   // While the saved session is being checked, don't flash the form at
   // someone who is already signed in.
-  if (isLoading) return <Spinner label="Checking your session…" />
+  if (isLoading) return <LoadingState label="Checking your session…" />
   if (user && !mutation.isPending) return <Navigate to={next} replace />
 
   // Errors are shown inside the form (AuthForm maps them to fields).

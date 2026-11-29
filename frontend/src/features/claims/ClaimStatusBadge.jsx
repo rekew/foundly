@@ -1,12 +1,12 @@
-import { Badge } from '../../components/ui/Badge'
+import { Badge } from '@/components/ui/badge'
 
 const config = {
-  pending: { tone: 'amber', label: 'Pending review' },
-  approved: { tone: 'green', label: 'Approved' },
-  rejected: { tone: 'red', label: 'Not approved' },
+  pending: { tone: 'warning', label: 'Pending review' },
+  approved: { tone: 'success', label: 'Approved' },
+  rejected: { tone: 'danger', label: 'Not approved' },
 }
 
 export function ClaimStatusBadge({ status }) {
   const { tone, label } = config[status] ?? config.pending
-  return <Badge tone={tone}>{label}</Badge>
+  return <Badge variant={tone}>{label}</Badge>
 }

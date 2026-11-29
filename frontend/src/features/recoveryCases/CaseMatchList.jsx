@@ -6,10 +6,11 @@ import { Calendar, MapPin, SearchX } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
+import { FormField } from '@/components/common/FormField'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 import { EmptyState } from '../../components/common/EmptyState'
-import { Badge } from '../../components/ui/Badge'
-import { Button } from '../../components/ui/Button'
-import { Field, Textarea } from '../../components/ui/Field'
 import { formatDate } from '../../utils/format'
 import { ItemImage } from '../items/ItemImage'
 import { matchStrength } from './caseStatus'
@@ -34,13 +35,13 @@ function ClaimMatchForm({ onSubmit, onCancel, submitting }) {
       className="mt-3 space-y-3"
       onSubmit={handleSubmit(({ message }) => onSubmit(message))}
     >
-      <Field
+      <FormField
         label="Why is this yours?"
         error={errors.message?.message}
         hint="The finder sees this together with your report."
       >
         {(a11y) => <Textarea {...a11y} rows={3} {...register('message')} />}
-      </Field>
+      </FormField>
       <div className="flex gap-2">
         <Button type="submit" size="sm" loading={submitting}>
           Send claim
@@ -91,7 +92,7 @@ export function CaseMatchList({ matches, canClaim, onClaim, claimingItemId }) {
                   >
                     {item.title}
                   </Link>
-                  <Badge tone={strength.tone}>
+                  <Badge variant={strength.tone}>
                     {strength.label} · {score}%
                   </Badge>
                 </div>
@@ -146,7 +147,7 @@ export function CaseMatchList({ matches, canClaim, onClaim, claimingItemId }) {
               canClaim && (
                 <Button
                   size="sm"
-                  variant="secondary"
+                  variant="outline"
                   className="mt-3"
                   onClick={() => setOpenFor(item.id)}
                 >
