@@ -184,7 +184,7 @@ test.describe('offline', () => {
     for (const [path, heading] of [
       ['/profile', email],
       ['/reports', 'My lost items'],
-      ['/dashboard', 'My activity'],
+      ['/dashboard', 'Dashboard'],
     ]) {
       await page.goto(path)
       await expect(

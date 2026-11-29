@@ -5,6 +5,9 @@ import {
   ArrowLeft,
   Calendar,
   CircleCheck,
+  CircleDot,
+  Clock,
+  Hash,
   Mail,
   MapPin,
   Pencil,
@@ -260,6 +263,18 @@ function FinderPanel({ item }) {
   )
 }
 
+function DetailField({ icon: Icon, label, children }) {
+  return (
+    <div className="flex items-start gap-2">
+      <Icon className="mt-0.5 size-4 text-brand-600" aria-hidden />
+      <div>
+        <dt className="text-muted">{label}</dt>
+        <dd className="font-medium">{children}</dd>
+      </div>
+    </div>
+  )
+}
+
 export function ItemPage() {
   const { id } = useParams()
   const { user } = useCurrentUser()
@@ -312,23 +327,26 @@ export function ItemPage() {
               {data.title}
             </h1>
             <dl className="grid gap-3 text-sm sm:grid-cols-2">
-              <div className="flex items-start gap-2">
-                <MapPin className="mt-0.5 size-4 text-brand-600" aria-hidden />
-                <div>
-                  <dt className="text-muted">Found at</dt>
-                  <dd className="font-medium">{data.location}</dd>
-                </div>
-              </div>
-              <div className="flex items-start gap-2">
-                <Calendar
-                  className="mt-0.5 size-4 text-brand-600"
-                  aria-hidden
-                />
-                <div>
-                  <dt className="text-muted">Found on</dt>
-                  <dd className="font-medium">{formatDate(data.found_on)}</dd>
-                </div>
-              </div>
+              <DetailField icon={category.icon} label="Category">
+                {category.label}
+              </DetailField>
+              <DetailField icon={CircleDot} label="Status">
+                {data.status === 'returned'
+                  ? 'Returned to owner'
+                  : 'Waiting for its owner'}
+              </DetailField>
+              <DetailField icon={MapPin} label="Found at">
+                {data.location}
+              </DetailField>
+              <DetailField icon={Calendar} label="Found on">
+                {formatDate(data.found_on)}
+              </DetailField>
+              <DetailField icon={Clock} label="Posted">
+                {formatDateTime(data.created_at)}
+              </DetailField>
+              <DetailField icon={Hash} label="Reference">
+                #{data.id}
+              </DetailField>
             </dl>
             <p className="whitespace-pre-line leading-relaxed text-ink">
               {data.description}

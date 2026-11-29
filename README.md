@@ -26,7 +26,7 @@ The API runs on Render's free plan, which sleeps after 15 minutes without traffi
 - **Pages:** Home (items list), About, Item details, Dashboard, Reports, Profile, Login / Register, Offline and 404. Every page except Home and Offline is lazy-loaded.
 - **State and data:** Jotai for global state (session, preferences), TanStack Query for server data, and custom hooks such as `useDebouncedSearch`, `useFetch`, `useOnlineStatus`, `useItemSearchParams` and `usePreferences`.
 - **PWA:** installable, works offline with the cached app shell and last-seen items, shows an offline page and connection status, and asks before updating to a new version.
-- **Quality:** 150+ frontend unit tests (Vitest), 80+ API tests (pytest), Playwright browser tests for the PWA, Oxlint, Ruff and Prettier.
+- **Quality:** 160+ frontend unit tests (Vitest), 80+ API tests (pytest), Playwright end-to-end tests that run against the deployed site (full two-user workflow: signup, CRUD, search and filters, claim and approval, personalization across logout/login, dashboard; plus PWA install and offline), Oxlint, Ruff and Prettier.
 
 ## Technology stack
 
@@ -273,5 +273,5 @@ docker run -p 8000:8000 -e ENVIRONMENT=production -e COOKIE_SECURE=true \
 
 ```bash
 curl https://foundly-api-if7u.onrender.com/api/v1/health          # {"status":"ok"}
-cd frontend && BASE_URL=https://foundly-steel.vercel.app pnpm test:e2e     # PWA and offline checks on the live site
+cd frontend && BASE_URL=https://foundly-steel.vercel.app pnpm test:e2e     # full workflow, PWA and offline checks on the live site
 ```
