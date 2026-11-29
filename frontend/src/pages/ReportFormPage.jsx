@@ -2,8 +2,8 @@ import { Navigate, useNavigate, useParams } from 'react-router'
 
 import { toast } from 'sonner'
 
+import { LoadingState } from '@/components/common/LoadingState'
 import { ErrorState } from '../components/common/ErrorState'
-import { Spinner } from '../components/ui/Spinner'
 import {
   useCreateCase,
   useRecoveryCase,
@@ -55,7 +55,7 @@ export function EditReportPage() {
   const report = useRecoveryCase(id)
   const updateCase = useUpdateCase(id)
 
-  if (report.isLoading) return <Spinner />
+  if (report.isLoading) return <LoadingState />
   if (report.isError) {
     return report.error?.status === 404 ? (
       <Navigate to="/reports" replace />

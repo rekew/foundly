@@ -2,8 +2,11 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
-import { Button } from '../../components/ui/Button'
-import { Field, Input, Select, Textarea } from '../../components/ui/Field'
+import { FormField } from '@/components/common/FormField'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { NativeSelect } from '@/components/ui/native-select'
+import { Textarea } from '@/components/ui/textarea'
 import { todayIso } from '../../utils/format'
 import { CATEGORIES, CATEGORY_VALUES } from './categories'
 
@@ -59,7 +62,7 @@ export function ItemForm({ initialItem, onSubmit, submitting, submitLabel }) {
         onSubmit({ ...values, image_url: values.image_url || null }),
       )}
     >
-      <Field label="What did you find?" error={errors.title?.message}>
+      <FormField label="What did you find?" error={errors.title?.message}>
         {(a11y) => (
           <Input
             {...a11y}
@@ -67,12 +70,12 @@ export function ItemForm({ initialItem, onSubmit, submitting, submitLabel }) {
             {...register('title')}
           />
         )}
-      </Field>
+      </FormField>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Category" error={errors.category?.message}>
+        <FormField label="Category" error={errors.category?.message}>
           {(a11y) => (
-            <Select {...a11y} {...register('category')}>
+            <NativeSelect {...a11y} {...register('category')}>
               <option value="" disabled>
                 Choose…
               </option>
@@ -81,10 +84,10 @@ export function ItemForm({ initialItem, onSubmit, submitting, submitLabel }) {
                   {c.label}
                 </option>
               ))}
-            </Select>
+            </NativeSelect>
           )}
-        </Field>
-        <Field label="Date found" error={errors.found_on?.message}>
+        </FormField>
+        <FormField label="Date found" error={errors.found_on?.message}>
           {(a11y) => (
             <Input
               {...a11y}
@@ -93,10 +96,10 @@ export function ItemForm({ initialItem, onSubmit, submitting, submitLabel }) {
               {...register('found_on')}
             />
           )}
-        </Field>
+        </FormField>
       </div>
 
-      <Field
+      <FormField
         label="Where did you find it?"
         error={errors.location?.message}
         hint="Be specific enough for the owner to recognise it, e.g. “Bus 42, back seats”."
@@ -108,17 +111,17 @@ export function ItemForm({ initialItem, onSubmit, submitting, submitLabel }) {
             {...register('location')}
           />
         )}
-      </Field>
+      </FormField>
 
-      <Field
+      <FormField
         label="Description"
         error={errors.description?.message}
         hint="Describe it, but keep one detail back (like a name inside, or the contents). You can ask claimants about it to check they're the real owner."
       >
         {(a11y) => <Textarea {...a11y} rows={5} {...register('description')} />}
-      </Field>
+      </FormField>
 
-      <Field
+      <FormField
         label="Photo URL (optional)"
         error={errors.image_url?.message}
         hint="A link to a photo of the item."
@@ -131,7 +134,7 @@ export function ItemForm({ initialItem, onSubmit, submitting, submitLabel }) {
             {...register('image_url')}
           />
         )}
-      </Field>
+      </FormField>
 
       <div className="flex justify-end">
         <Button type="submit" size="lg" loading={submitting}>

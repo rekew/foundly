@@ -2,8 +2,8 @@ import { Link } from 'react-router'
 
 import { MapPinOff } from 'lucide-react'
 
+import { buttonVariants } from '@/components/ui/button'
 import { EmptyState } from '../components/common/EmptyState'
-import { buttonClasses } from '../components/ui/styles'
 
 export function NotFoundPage() {
   return (
@@ -11,7 +11,7 @@ export function NotFoundPage() {
       icon={MapPinOff}
       title="This page got lost"
       action={
-        <Link to="/" className={buttonClasses()}>
+        <Link to="/" className={buttonVariants()}>
           Back to Foundly
         </Link>
       }

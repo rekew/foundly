@@ -8,7 +8,7 @@ import {
   ShieldCheck,
 } from 'lucide-react'
 
-import { buttonClasses } from '../components/ui/styles'
+import { buttonVariants } from '@/components/ui/button'
 import { useItems } from '../features/items/queries'
 import { InstallButton } from '../features/pwa/InstallButton'
 
@@ -114,12 +114,12 @@ export function AboutPage() {
       </section>
 
       <section className="flex flex-wrap justify-center gap-3">
-        <Link to="/" className={buttonClasses()}>
+        <Link to="/" className={buttonVariants()}>
           Browse found items
         </Link>
         <Link
           to="/reports/new"
-          className={buttonClasses({ variant: 'secondary' })}
+          className={buttonVariants({ variant: 'outline' })}
         >
           Report a lost item
         </Link>

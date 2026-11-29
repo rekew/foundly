@@ -1,9 +1,9 @@
-import { Badge } from '../../components/ui/Badge'
+import { Badge } from '@/components/ui/badge'
 
 export function ItemStatusBadge({ status }) {
   return status === 'returned' ? (
-    <Badge tone="green">Returned to owner</Badge>
+    <Badge variant="success">Returned to owner</Badge>
   ) : (
-    <Badge tone="brand">Waiting for owner</Badge>
+    <Badge variant="secondary">Waiting for owner</Badge>
   )
 }

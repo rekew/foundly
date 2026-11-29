@@ -15,12 +15,11 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { LoadingState } from '@/components/common/LoadingState'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { EmptyState } from '../components/common/EmptyState'
 import { ErrorState } from '../components/common/ErrorState'
-import { Button } from '../components/ui/Button'
-import { Input } from '../components/ui/Field'
-import { Spinner } from '../components/ui/Spinner'
-import { buttonClasses } from '../components/ui/styles'
 import { getCategory } from '../features/items/categories'
 import {
   CASE_STATUS,
@@ -65,7 +64,7 @@ function ReportActions({ report }) {
     })
   }
 
-  const iconButton = buttonClasses({ variant: 'ghost', size: 'sm' })
+  const iconButton = buttonVariants({ variant: 'ghost', size: 'sm' })
   return (
     <div className="flex shrink-0 items-center gap-1">
       {actions.canEdit && (
@@ -212,13 +211,13 @@ export function ReportsPage() {
             items.
           </p>
         </div>
-        <Link to="/reports/new" className={buttonClasses()}>
+        <Link to="/reports/new" className={buttonVariants()}>
           <Plus className="size-4" aria-hidden /> Report lost item
         </Link>
       </div>
 
       {reports.isLoading ? (
-        <Spinner />
+        <LoadingState />
       ) : reports.isError ? (
         <ErrorState error={reports.error} onRetry={reports.retry} />
       ) : reports.isEmpty ? (
@@ -226,7 +225,7 @@ export function ReportsPage() {
           icon={PackageSearch}
           title="No lost items reported"
           action={
-            <Link to="/reports/new" className={buttonClasses()}>
+            <Link to="/reports/new" className={buttonVariants()}>
               Report lost item
             </Link>
           }

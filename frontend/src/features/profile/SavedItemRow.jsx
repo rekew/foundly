@@ -3,8 +3,8 @@ import { Link } from 'react-router'
 
 import { Bookmark, Pencil } from 'lucide-react'
 
-import { Button } from '../../components/ui/Button'
-import { Textarea } from '../../components/ui/Field'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
 import { formatDate } from '../../utils/format'
 import { ItemImage } from '../items/ItemImage'
 import { ItemStatusBadge } from '../items/ItemStatusBadge'

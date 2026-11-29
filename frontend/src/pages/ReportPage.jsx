@@ -12,11 +12,10 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { LoadingState } from '@/components/common/LoadingState'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { EmptyState } from '../components/common/EmptyState'
 import { ErrorState } from '../components/common/ErrorState'
-import { Button } from '../components/ui/Button'
-import { Spinner } from '../components/ui/Spinner'
-import { buttonClasses } from '../components/ui/styles'
 import { ClaimStatusBadge } from '../features/claims/ClaimStatusBadge'
 import { getCategory } from '../features/items/categories'
 import { ItemImage } from '../features/items/ItemImage'
@@ -103,13 +102,13 @@ export function ReportPage() {
   const workflow = useRecoveryCaseWorkflow(id)
   const { recoveryCase, matches, actions } = workflow
 
-  if (recoveryCase.isLoading) return <Spinner />
+  if (recoveryCase.isLoading) return <LoadingState />
   if (recoveryCase.isError) {
     return recoveryCase.error?.status === 404 ? (
       <EmptyState
         title="Report not found"
         action={
-          <Link to="/reports" className={buttonClasses()}>
+          <Link to="/reports" className={buttonVariants()}>
             My lost items
           </Link>
         }
@@ -173,14 +172,14 @@ export function ReportPage() {
             {actions.canEdit && (
               <Link
                 to={`/reports/${report.id}/edit`}
-                className={buttonClasses({ variant: 'secondary', size: 'sm' })}
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
               >
                 <Pencil className="size-4" aria-hidden /> Edit
               </Link>
             )}
             {actions.canClose && (
               <Button
-                variant="secondary"
+                variant="outline"
                 size="sm"
                 loading={workflow.isUpdating}
                 onClick={() => run(workflow.close(), 'Report closed')}
@@ -190,7 +189,7 @@ export function ReportPage() {
             )}
             {actions.canReopen && (
               <Button
-                variant="secondary"
+                variant="outline"
                 size="sm"
                 loading={workflow.isUpdating}
                 onClick={() => run(workflow.reopen(), 'Report reopened')}
@@ -199,7 +198,7 @@ export function ReportPage() {
               </Button>
             )}
             <Button
-              variant="secondary"
+              variant="outline"
               size="sm"
               className="!text-red-600"
               loading={workflow.isDeleting}
@@ -253,7 +252,7 @@ export function ReportPage() {
             </p>
           )}
           {matches.isLoading ? (
-            <Spinner label="Finding matches…" />
+            <LoadingState label="Finding matches…" />
           ) : matches.isError ? (
             <ErrorState error={matches.error} onRetry={matches.retry} />
           ) : (

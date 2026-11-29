@@ -2,8 +2,7 @@ import { Link } from 'react-router'
 
 import { WifiOff } from 'lucide-react'
 
-import { Button } from '../../components/ui/Button'
-import { buttonClasses } from '../../components/ui/styles'
+import { Button, buttonVariants } from '@/components/ui/button'
 
 /**
  * Shown when a page needs data that isn't available offline: either the
@@ -27,11 +26,11 @@ export function OfflineNotice({ onRetry }) {
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         {onRetry && (
-          <Button variant="secondary" onClick={onRetry}>
+          <Button variant="outline" onClick={onRetry}>
             Try again
           </Button>
         )}
-        <Link to="/" className={buttonClasses()}>
+        <Link to="/" className={buttonVariants()}>
           Browse saved items
         </Link>
       </div>

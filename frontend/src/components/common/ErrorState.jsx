@@ -1,9 +1,9 @@
 import { CircleAlert } from 'lucide-react'
 
+import { Button } from '@/components/ui/button'
 import { OfflineNotice } from '../../features/pwa/OfflineNotice'
 import { getErrorMessage } from '../../utils/errors'
 import { isOfflineError } from '../../utils/network'
-import { Button } from '../ui/Button'
 
 export function ErrorState({ error, onRetry }) {
   // Data that isn't cached and can't be fetched: show the offline page.
@@ -13,12 +13,7 @@ export function ErrorState({ error, onRetry }) {
       <CircleAlert className="mb-3 size-6 text-red-600" aria-hidden />
       <p className="text-sm text-red-700">{getErrorMessage(error)}</p>
       {onRetry && (
-        <Button
-          variant="secondary"
-          size="sm"
-          className="mt-4"
-          onClick={onRetry}
-        >
+        <Button variant="outline" size="sm" className="mt-4" onClick={onRetry}>
           Try again
         </Button>
       )}

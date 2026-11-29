@@ -16,11 +16,10 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 
+import { LoadingState } from '@/components/common/LoadingState'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { EmptyState } from '../components/common/EmptyState'
 import { ErrorState } from '../components/common/ErrorState'
-import { Button } from '../components/ui/Button'
-import { Spinner } from '../components/ui/Spinner'
-import { buttonClasses } from '../components/ui/styles'
 import { useCurrentUser } from '../features/auth/queries'
 import { ClaimForm } from '../features/claims/ClaimForm'
 import { ClaimStatusBadge } from '../features/claims/ClaimStatusBadge'
@@ -74,7 +73,7 @@ function ClaimantPanel({ item }) {
         </p>
         <Link
           to={`/login?next=/items/${item.id}`}
-          className={`${buttonClasses()} w-full`}
+          className={`${buttonVariants()} w-full`}
         >
           Log in to claim
         </Link>
@@ -82,7 +81,7 @@ function ClaimantPanel({ item }) {
     )
   }
 
-  if (claim.state === 'loading') return <Spinner />
+  if (claim.state === 'loading') return <LoadingState />
   if (claim.state === 'error') {
     return <ErrorState error={claim.error} onRetry={claim.retry} />
   }
@@ -155,7 +154,7 @@ function ClaimantPanel({ item }) {
         </p>
       )}
       {!linkable.ready ? (
-        <Spinner />
+        <LoadingState />
       ) : (
         <ClaimForm
           reports={linkable.reports}
@@ -226,12 +225,12 @@ function FinderPanel({ item }) {
         <div className="flex gap-2">
           <Link
             to={`/items/${item.id}/edit`}
-            className={`${buttonClasses({ variant: 'secondary' })} flex-1`}
+            className={`${buttonVariants({ variant: 'outline' })} flex-1`}
           >
             <Pencil className="size-4" aria-hidden /> Edit
           </Link>
           <Button
-            variant="secondary"
+            variant="outline"
             className="flex-1 !text-red-600"
             loading={deleteItem.isPending}
             onClick={onDelete}
@@ -280,13 +279,13 @@ export function ItemPage() {
   const { user } = useCurrentUser()
   const item = useItem(id)
 
-  if (item.isLoading) return <Spinner />
+  if (item.isLoading) return <LoadingState />
   if (item.isError) {
     return item.error?.status === 404 ? (
       <EmptyState
         title="Item not found"
         action={
-          <Link to="/" className={buttonClasses()}>
+          <Link to="/" className={buttonVariants()}>
             Browse items
           </Link>
         }

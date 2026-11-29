@@ -18,6 +18,7 @@ The frontend is a React single-page application built with Vite and JavaScript. 
 - Axios
 - React Hook Form and Zod
 - Tailwind CSS 4 with the Vite plugin
+- shadcn/ui components (Radix UI, class-variance-authority, clsx, tailwind-merge)
 - Lucide React
 - Sonner
 - Recharts
@@ -104,18 +105,18 @@ Feature code does not call services directly from components. It goes through Ta
 
 ## App structure
 
-| Path                          | Purpose                                                                        |
-| ----------------------------- | ------------------------------------------------------------------------------ |
-| `src/app/layouts/`            | Root layout with header navigation                                             |
-| `src/pages/`                  | Route screens: browse, item detail, report/edit, auth, dashboard               |
-| `src/features/auth/`          | Current-user query, login/register/logout hooks, `RequireAuth`                 |
-| `src/features/items/`         | Item queries, categories, card, form, filters, URL search state                |
-| `src/features/claims/`        | Claim queries, claim form, finder review panel                                 |
-| `src/features/profile/`       | Profile and saved-item queries (keyed by user id), save button, saved-item row |
-| `src/features/preferences/`   | `usePreferences` and `PreferencesSync` (account-synced preferences)            |
-| `src/features/recoveryCases/` | Lost item reports: queries, status rules, workflow hook, match list, form      |
-| `src/components/ui/`          | Buttons, inputs, badges, spinner                                               |
-| `src/components/common/`      | Empty and error states                                                         |
+| Path                          | Purpose                                                                                    |
+| ----------------------------- | ------------------------------------------------------------------------------------------ |
+| `src/app/layouts/`            | Root layout with header navigation                                                         |
+| `src/pages/`                  | Route screens: browse, item detail, report/edit, auth, dashboard                           |
+| `src/features/auth/`          | Current-user query, login/register/logout hooks, `RequireAuth`                             |
+| `src/features/items/`         | Item queries, categories, card, form, filters, URL search state                            |
+| `src/features/claims/`        | Claim queries, claim form, finder review panel                                             |
+| `src/features/profile/`       | Profile and saved-item queries (keyed by user id), save button, saved-item row             |
+| `src/features/preferences/`   | `usePreferences` and `PreferencesSync` (account-synced preferences)                        |
+| `src/features/recoveryCases/` | Lost item reports: queries, status rules, workflow hook, match list, form                  |
+| `src/components/ui/`          | shadcn/ui components: button, badge, input, textarea, native select, field, label, spinner |
+| `src/components/common/`      | App components built on them: `FormField`, `LoadingState`, empty and error states          |
 
 | Route                 | Access      | Description                                                               |
 | --------------------- | ----------- | ------------------------------------------------------------------------- |
@@ -176,8 +177,9 @@ src/
 │   └── layouts/          Application layouts
 ├── pages/                Route-level pages
 ├── components/
-│   ├── ui/               Reusable UI primitives
+│   ├── ui/               shadcn/ui components (generated, then owned)
 │   └── common/           Shared application components
+├── lib/                  `cn()` class name helper used by shadcn/ui
 ├── features/
 │   ├── auth/             Authentication feature
 │   ├── items/            Items feature
@@ -195,6 +197,8 @@ Feature-specific components, hooks, and state should stay inside their feature f
 ## Styling and tooling
 
 - **Tailwind CSS** is enabled through `@tailwindcss/vite` and imported in `src/index.css`.
+- **shadcn/ui** components live in `src/components/ui/` (configured in `components.json`, JavaScript, `@/` alias to `src/`). Add more with `pnpm dlx shadcn@latest add <component>`. Their colours come from the CSS variables in `src/index.css`, which are mapped onto the app's brand palette (`--primary` is brand teal, `--ring` brand-500, `--border` the line colour). The app's own `text-muted` stays the secondary text colour, so shadcn's `muted` surface variable is intentionally not defined.
+- **Local changes to generated components:** `Button` adds a `loading` prop and defaults to `type="button"`; `Badge` adds soft `success`, `warning` and `danger` variants; inputs, textareas and selects use a white (`bg-card`) background.
 - **Oxlint** checks React rules and general JavaScript issues.
 - **Prettier** handles formatting using the configuration in `.prettierrc.json`.
 - **Prettier import sorting** groups React, third-party, and local imports, with blank lines between groups.
