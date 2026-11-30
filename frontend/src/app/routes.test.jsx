@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { MemoryRouter, useLocation } from 'react-router'
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { StatusCodes } from 'http-status-codes'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from '../App'
@@ -25,9 +26,12 @@ const ann = {
   is_active: true,
   created_at: '2026-01-01T00:00:00Z',
 }
-const notFound = () => Object.assign(new Error('Not found'), { status: 404 })
+const notFound = () =>
+  Object.assign(new Error('Not found'), { status: StatusCodes.NOT_FOUND })
 const unauthorized = () =>
-  Object.assign(new Error('Not authenticated'), { status: 401 })
+  Object.assign(new Error('Not authenticated'), {
+    status: StatusCodes.UNAUTHORIZED,
+  })
 
 const ITEM = {
   id: 5,

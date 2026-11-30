@@ -2,6 +2,9 @@
 import time
 from datetime import datetime, timedelta, timezone
 
+# FastAPI Modules
+from fastapi import status
+
 # Third-Party Modules
 import jwt
 import pytest
@@ -49,7 +52,7 @@ def _session_cookie(response):
 async def test_signup_enforces_password_rules(make_client, password, problem):
     client = await make_client()
     res = await _register(client, password=password)
-    assert res.status_code == 422, res.text
+    assert res.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT, res.text
     messages = " ".join(e["msg"] for e in res.json()["detail"])
     assert problem in messages
 
@@ -67,7 +70,9 @@ async def test_signup_reports_every_broken_rule_at_once(make_client):
 )
 async def test_signup_accepts_valid_passwords(make_client, password):
     client = await make_client()
-    assert (await _register(client, password=password)).status_code == 201
+    assert (
+        await _register(client, password=password)
+    ).status_code == status.HTTP_201_CREATED
 
 
 @pytest.mark.parametrize(
@@ -75,18 +80,20 @@ async def test_signup_accepts_valid_passwords(make_client, password):
 )
 async def test_signup_validates_email(make_client, email):
     client = await make_client()
-    assert (await _register(client, email=email)).status_code == 422
+    assert (
+        await _register(client, email=email)
+    ).status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
 
 async def test_signup_normalises_email_and_rejects_duplicates(make_client):
     client = await make_client()
     res = await _register(client, email="Ann@Example.com")
-    assert res.status_code == 201
+    assert res.status_code == status.HTTP_201_CREATED
     assert res.json()["email"] == "ann@example.com"
     assert "password" not in res.text and "hashed" not in res.text
 
     dup = await _register(client, email="ANN@example.com")
-    assert dup.status_code == 409
+    assert dup.status_code == status.HTTP_409_CONFLICT
     assert "already exists" in dup.json()["detail"]
 
 
@@ -97,31 +104,33 @@ async def test_login_logout_flow(make_client):
     client = await make_client()
     await _register(client)
 
-    assert (await client.get("/auth/me")).status_code == 401  # signup doesn't log in
+    assert (
+        await client.get("/auth/me")
+    ).status_code == status.HTTP_401_UNAUTHORIZED  # signup doesn't log in
 
     for email, password in [
         ("ann@example.com", "wrong-pass-1"),
         ("bob@example.com", GOOD),
     ]:
         bad = await _login(client, email, password)
-        assert bad.status_code == 401
+        assert bad.status_code == status.HTTP_401_UNAUTHORIZED
         # Same message for unknown email and wrong password: no account probing.
         assert bad.json()["detail"] == "Incorrect email or password"
         assert _session_cookie(bad) is None
 
     ok = await _login(client, "ANN@example.com")  # email is case-insensitive
-    assert ok.status_code == 200
+    assert ok.status_code == status.HTTP_200_OK
     cookie = _session_cookie(ok)
     assert "HttpOnly" in cookie
     assert f"Max-Age={settings.access_token_expire_minutes * 60}" in cookie
     assert (await client.get("/auth/me")).json()["email"] == "ann@example.com"
 
     out = await client.post("/auth/logout")
-    assert out.status_code == 204
+    assert out.status_code == status.HTTP_204_NO_CONTENT
     assert "Max-Age=0" in _session_cookie(out)
     # The client drops the cookie on its own; nothing cleared by hand.
-    assert (await client.get("/auth/me")).status_code == 401
-    assert (await client.get("/me/profile")).status_code == 401
+    assert (await client.get("/auth/me")).status_code == status.HTTP_401_UNAUTHORIZED
+    assert (await client.get("/me/profile")).status_code == status.HTTP_401_UNAUTHORIZED
 
 
 # --- Persistent sessions ------------------------------------------------------
@@ -137,7 +146,7 @@ async def test_session_persists_across_new_connections(make_client):
     restarted = await make_client()
     restarted.cookies.set(settings.cookie_name, token)
     assert (await restarted.get("/auth/me")).json()["email"] == "ann@example.com"
-    assert (await restarted.get("/me/profile")).status_code == 200
+    assert (await restarted.get("/me/profile")).status_code == status.HTTP_200_OK
 
 
 def _token(user_id, issued_ago, lifetime=None):
@@ -160,7 +169,7 @@ async def test_active_sessions_are_renewed(make_client):
     old = _token(user["id"], issued_ago=half + timedelta(minutes=1))
     client.cookies.set(settings.cookie_name, old)
     res = await client.get("/auth/me")
-    assert res.status_code == 200
+    assert res.status_code == status.HTTP_200_OK
     header = _session_cookie(res)
     assert header is not None
     renewed = header.split(";")[0].split("=", 1)[1]
@@ -187,7 +196,9 @@ async def test_expired_tampered_and_orphaned_sessions_are_rejected(make_client):
 
     for token in [expired, forged, tampered, unknown_user, garbage]:
         client.cookies.set(settings.cookie_name, token)
-        assert (await client.get("/auth/me")).status_code == 401, token
+        assert (
+            await client.get("/auth/me")
+        ).status_code == status.HTTP_401_UNAUTHORIZED, token
 
 
 # --- Protected endpoints ------------------------------------------------------
@@ -215,10 +226,10 @@ async def test_expired_tampered_and_orphaned_sessions_are_rejected(make_client):
 async def test_protected_endpoints_require_a_session(make_client, method, path):
     anon = await make_client()
     res = await anon.request(method, path, json={})
-    assert res.status_code == 401, (method, path, res.text)
+    assert res.status_code == status.HTTP_401_UNAUTHORIZED, (method, path, res.text)
 
 
 async def test_public_endpoints_stay_public(make_client):
     anon = await make_client()
-    assert (await anon.get("/items")).status_code == 200
-    assert (await anon.get("/health")).status_code == 200
+    assert (await anon.get("/items")).status_code == status.HTTP_200_OK
+    assert (await anon.get("/health")).status_code == status.HTTP_200_OK

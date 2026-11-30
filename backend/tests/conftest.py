@@ -1,6 +1,9 @@
 # Python Modules
 from collections.abc import AsyncGenerator, Awaitable, Callable
 
+# FastAPI Modules
+from fastapi import status
+
 # Database Modules
 from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -65,11 +68,11 @@ async def make_client(
             res = await client.post(
                 "/auth/register", json={"email": email, "password": password}
             )
-            assert res.status_code == 201, res.text
+            assert res.status_code == status.HTTP_201_CREATED, res.text
             res = await client.post(
                 "/auth/login", data={"username": email, "password": password}
             )
-            assert res.status_code == 200, res.text
+            assert res.status_code == status.HTTP_200_OK, res.text
         return client
 
     yield factory

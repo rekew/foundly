@@ -1,5 +1,6 @@
 import { Navigate, useNavigate, useParams } from 'react-router'
 
+import { StatusCodes } from 'http-status-codes'
 import { toast } from 'sonner'
 
 import { LoadingState } from '@/components/common/LoadingState'
@@ -61,7 +62,7 @@ export function EditItemPage() {
 
   if (item.isLoading) return <LoadingState />
   if (item.isError) {
-    return item.error?.status === 404 ? (
+    return item.error?.status === StatusCodes.NOT_FOUND ? (
       <NotFoundPage />
     ) : (
       <ErrorState error={item.error} onRetry={item.retry} />

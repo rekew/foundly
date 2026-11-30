@@ -1,5 +1,6 @@
 import { Link, useNavigate, useParams } from 'react-router'
 
+import { StatusCodes } from 'http-status-codes'
 import {
   ArrowLeft,
   Calendar,
@@ -104,7 +105,7 @@ export function ReportPage() {
 
   if (recoveryCase.isLoading) return <LoadingState />
   if (recoveryCase.isError) {
-    return recoveryCase.error?.status === 404 ? (
+    return recoveryCase.error?.status === StatusCodes.NOT_FOUND ? (
       <EmptyState
         title="Report not found"
         action={

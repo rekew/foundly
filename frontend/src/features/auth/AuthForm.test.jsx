@@ -5,6 +5,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import { StatusCodes } from 'http-status-codes'
 import { describe, expect, it, vi } from 'vitest'
 
 import { AuthForm } from './AuthForm'
@@ -76,7 +77,11 @@ describe('signup form', () => {
   })
 
   it('shows a taken email on the email field', async () => {
-    setup(vi.fn().mockRejectedValue({ status: 409, message: 'exists' }))
+    setup(
+      vi
+        .fn()
+        .mockRejectedValue({ status: StatusCodes.CONFLICT, message: 'exists' }),
+    )
     type('Email', 'ann@example.com')
     type('Password', 'password-1')
     type('Confirm password', 'password-1')
@@ -92,7 +97,7 @@ describe('signup form', () => {
   it("shows the server's password rule errors", async () => {
     setup(
       vi.fn().mockRejectedValue({
-        status: 422,
+        status: StatusCodes.UNPROCESSABLE_ENTITY,
         message: 'Validation failed',
         details: {
           detail: [
@@ -154,7 +159,7 @@ describe('login form', () => {
     const onSubmit = vi
       .fn()
       .mockRejectedValueOnce({
-        status: 401,
+        status: StatusCodes.UNAUTHORIZED,
         message: 'Incorrect email or password',
       })
       .mockRejectedValueOnce({

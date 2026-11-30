@@ -6,6 +6,7 @@ import {
   QueryClient,
   QueryClientProvider,
 } from '@tanstack/react-query'
+import { StatusCodes } from 'http-status-codes'
 import { Provider as JotaiProvider } from 'jotai'
 import { createRoot } from 'react-dom/client'
 import { Toaster } from 'sonner'
@@ -29,7 +30,11 @@ const queryClient = new QueryClient({
       networkMode: 'offlineFirst',
       retry: (count, error) =>
         onlineManager.isOnline() &&
-        !(error?.status >= 400 && error?.status < 500) &&
+        // 4xx means the request itself is wrong; retrying won't help.
+        !(
+          error?.status >= StatusCodes.BAD_REQUEST &&
+          error?.status < StatusCodes.INTERNAL_SERVER_ERROR
+        ) &&
         count < 2,
     },
     mutations: {
