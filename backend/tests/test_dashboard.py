@@ -1,6 +1,9 @@
 # Python Modules
 from datetime import date, timedelta
 
+# FastAPI Modules
+from fastapi import status
+
 # Project Modules
 from app.services.profile import _last_months
 from tests.test_items import ITEM
@@ -9,13 +12,13 @@ from tests.test_recovery_cases import CASE, PROOF
 
 async def _item(client, **overrides):
     res = await client.post("/items", json={**ITEM, **overrides})
-    assert res.status_code == 201, res.text
+    assert res.status_code == status.HTTP_201_CREATED, res.text
     return res.json()
 
 
 async def _claim(client, item_id):
     res = await client.post(f"/items/{item_id}/claims", json={"message": PROOF})
-    assert res.status_code == 201, res.text
+    assert res.status_code == status.HTTP_201_CREATED, res.text
     return res.json()
 
 
@@ -30,13 +33,13 @@ def test_last_months_wraps_the_year() -> None:
 
 async def test_dashboard_requires_auth(make_client):
     anon = await make_client()
-    assert (await anon.get("/me/dashboard")).status_code == 401
+    assert (await anon.get("/me/dashboard")).status_code == status.HTTP_401_UNAUTHORIZED
 
 
 async def test_dashboard_empty(make_client):
     ann = await make_client("ann@example.com")
     res = await ann.get("/me/dashboard")
-    assert res.status_code == 200, res.text
+    assert res.status_code == status.HTTP_200_OK, res.text
     body = res.json()
     assert body["stats"] == {
         "items_found": 0,
@@ -79,8 +82,10 @@ async def test_dashboard_counts_real_activity(make_client):
     await _claim(bob, wallet["id"])
     await _claim(bob, old_keys["id"])
     approve = await finder.post(f"/claims/{ann_claim['id']}/approve")
-    assert approve.status_code == 200, approve.text
-    assert (await ann.post("/recovery-cases", json=CASE)).status_code == 201
+    assert approve.status_code == status.HTTP_200_OK, approve.text
+    assert (
+        await ann.post("/recovery-cases", json=CASE)
+    ).status_code == status.HTTP_201_CREATED
 
     body = (await finder.get("/me/dashboard")).json()
     stats = body["stats"]
@@ -121,7 +126,9 @@ async def test_my_items_filters(make_client):
     wallet = await _item(finder)
     await _item(finder, title="Silver key ring", category="keys")
     claim = await _claim(ann, wallet["id"])
-    assert (await finder.post(f"/claims/{claim['id']}/approve")).status_code == 200
+    assert (
+        await finder.post(f"/claims/{claim['id']}/approve")
+    ).status_code == status.HTTP_200_OK
 
     keys = (await finder.get("/items/mine", params={"category": "keys"})).json()
     assert [i["title"] for i in keys["items"]] == ["Silver key ring"]
@@ -129,4 +136,4 @@ async def test_my_items_filters(make_client):
     assert [i["id"] for i in returned["items"]] == [wallet["id"]]
     assert returned["total"] == 1
     bad = await finder.get("/items/mine", params={"category": "boats"})
-    assert bad.status_code == 422
+    assert bad.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT

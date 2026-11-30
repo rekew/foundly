@@ -4,6 +4,7 @@ from typing import Annotated, Optional
 
 # FastAPI Modules
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from starlette.status import HTTP_422_UNPROCESSABLE_CONTENT
 
 # Database Modules
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -51,9 +52,11 @@ async def list_items(
     offset: Offset = 0,
 ) -> ItemPage:
     if found_from and found_to and found_from > found_to:
-        # `status` is shadowed by the query parameter here, so use the code.
+        # `status` is shadowed by the query parameter here, so the constant
+        # is imported by name.
         raise HTTPException(
-            status_code=422, detail="found_from must be on or before found_to"
+            status_code=HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="found_from must be on or before found_to",
         )
     items, total = await items_service.list_items(
         db,

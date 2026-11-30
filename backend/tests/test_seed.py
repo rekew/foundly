@@ -2,6 +2,9 @@
 from collections import Counter
 from datetime import date
 
+# FastAPI Modules
+from fastapi import status
+
 # Database Modules
 from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
@@ -118,7 +121,7 @@ async def test_seeded_data_works_through_the_api(session_factory, make_client):
     res = await demo.post(
         "/auth/login", data={"username": DEMO_EMAILS[0], "password": DEMO_PASSWORD}
     )
-    assert res.status_code == 200, res.text
+    assert res.status_code == status.HTTP_200_OK, res.text
     mine = (await demo.get("/items/mine")).json()
     assert mine["total"] > 0
 

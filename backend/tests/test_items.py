@@ -1,6 +1,9 @@
 # Python Modules
 from datetime import date, timedelta
 
+# FastAPI Modules
+from fastapi import status
+
 ITEM = {
     "title": "Black leather wallet",
     "description": "Found near the main library entrance, has a bus card inside.",
@@ -12,7 +15,9 @@ ITEM = {
 
 async def test_create_requires_auth(make_client):
     anon = await make_client()
-    assert (await anon.post("/items", json=ITEM)).status_code == 401
+    assert (
+        await anon.post("/items", json=ITEM)
+    ).status_code == status.HTTP_401_UNAUTHORIZED
 
 
 async def test_item_crud_and_search(make_client):
@@ -21,7 +26,7 @@ async def test_item_crud_and_search(make_client):
     anon = await make_client()
 
     res = await finder.post("/items", json=ITEM)
-    assert res.status_code == 201, res.text
+    assert res.status_code == status.HTTP_201_CREATED, res.text
     item = res.json()
     assert item["status"] == "open"
 
@@ -45,11 +50,11 @@ async def test_item_crud_and_search(make_client):
     by_cat = (await anon.get("/items", params={"category": "other"})).json()
     assert by_cat["total"] == 1
 
-    assert (await anon.get(f"/items/{item['id']}")).status_code == 200
-    assert (await anon.get("/items/9999")).status_code == 404
+    assert (await anon.get(f"/items/{item['id']}")).status_code == status.HTTP_200_OK
+    assert (await anon.get("/items/9999")).status_code == status.HTTP_404_NOT_FOUND
 
     forbidden = await other.patch(f"/items/{item['id']}", json={"title": "Mine now"})
-    assert forbidden.status_code == 403
+    assert forbidden.status_code == status.HTTP_403_FORBIDDEN
 
     patched = await finder.patch(f"/items/{item['id']}", json={"title": "Brown wallet"})
     assert patched.json()["title"] == "Brown wallet"
@@ -58,9 +63,15 @@ async def test_item_crud_and_search(make_client):
     assert mine["total"] == 2
     assert (await other.get("/items/mine")).json()["total"] == 0
 
-    assert (await other.delete(f"/items/{item['id']}")).status_code == 403
-    assert (await finder.delete(f"/items/{item['id']}")).status_code == 204
-    assert (await anon.get(f"/items/{item['id']}")).status_code == 404
+    assert (
+        await other.delete(f"/items/{item['id']}")
+    ).status_code == status.HTTP_403_FORBIDDEN
+    assert (
+        await finder.delete(f"/items/{item['id']}")
+    ).status_code == status.HTTP_204_NO_CONTENT
+    assert (
+        await anon.get(f"/items/{item['id']}")
+    ).status_code == status.HTTP_404_NOT_FOUND
 
 
 async def test_item_validation(make_client):
@@ -68,11 +79,13 @@ async def test_item_validation(make_client):
     future = (date.today() + timedelta(days=2)).isoformat()
     assert (
         await finder.post("/items", json={**ITEM, "found_on": future})
-    ).status_code == 422
+    ).status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
     assert (
         await finder.post("/items", json={**ITEM, "category": "spaceship"})
-    ).status_code == 422
-    assert (await finder.post("/items", json={**ITEM, "title": "a"})).status_code == 422
+    ).status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
+    assert (
+        await finder.post("/items", json={**ITEM, "title": "a"})
+    ).status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
 
 
 async def test_finder_marks_item_returned_and_reopens(make_client):
@@ -88,16 +101,18 @@ async def test_finder_marks_item_returned_and_reopens(make_client):
         )
     ).json()
 
-    assert (await other.patch(url, json={"status": "returned"})).status_code == 403
+    assert (
+        await other.patch(url, json={"status": "returned"})
+    ).status_code == status.HTTP_403_FORBIDDEN
 
     res = await finder.patch(url, json={"status": "returned"})
-    assert res.status_code == 200, res.text
+    assert res.status_code == status.HTTP_200_OK, res.text
     assert res.json()["status"] == "returned"
     claims = (await finder.get(f"{url}/claims")).json()
     assert {c["id"]: c["status"] for c in claims} == {claim["id"]: "rejected"}
 
     res = await finder.patch(url, json={"status": "open"})
-    assert res.status_code == 200, res.text
+    assert res.status_code == status.HTTP_200_OK, res.text
     assert res.json()["status"] == "open"
 
 
@@ -113,9 +128,13 @@ async def test_cannot_reopen_item_with_approved_claim(make_client):
             json={"message": "It has my student card with the name Ann Lee inside."},
         )
     ).json()
-    assert (await finder.post(f"/claims/{claim['id']}/approve")).status_code == 200
+    assert (
+        await finder.post(f"/claims/{claim['id']}/approve")
+    ).status_code == status.HTTP_200_OK
 
-    assert (await finder.patch(url, json={"status": "open"})).status_code == 409
+    assert (
+        await finder.patch(url, json={"status": "open"})
+    ).status_code == status.HTTP_409_CONFLICT
     assert (await finder.get(url)).json()["status"] == "returned"
 
 
@@ -123,7 +142,7 @@ async def _seed(client, rows):
     ids = {}
     for row in rows:
         res = await client.post("/items", json={**ITEM, **row})
-        assert res.status_code == 201, res.text
+        assert res.status_code == status.HTTP_201_CREATED, res.text
         ids[row["title"]] = res.json()["id"]
     return ids
 
@@ -159,7 +178,7 @@ async def test_list_filters(make_client):
 
     async def titles(**params):
         res = await anon.get("/items", params=params)
-        assert res.status_code == 200, res.text
+        assert res.status_code == status.HTTP_200_OK, res.text
         return sorted(i["title"] for i in res.json()["items"])
 
     assert await titles(category="keys") == ["Car keys", "House keys"]
@@ -203,7 +222,7 @@ async def test_list_sorting_and_pagination(make_client):
 
     async def order(**params):
         res = await anon.get("/items", params=params)
-        assert res.status_code == 200, res.text
+        assert res.status_code == status.HTTP_200_OK, res.text
         return [i["title"] for i in res.json()["items"]]
 
     # Default: newest found first; ties broken by newest id.
@@ -260,4 +279,7 @@ async def test_list_rejects_bad_params(make_client):
     ]
     for params in bad:
         res = await anon.get("/items", params=params)
-        assert res.status_code == 422, (params, res.text)
+        assert res.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT, (
+            params,
+            res.text,
+        )

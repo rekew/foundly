@@ -1,6 +1,9 @@
 # Python Modules
 from datetime import date, timedelta
 
+# FastAPI Modules
+from fastapi import status
+
 # Project Modules
 from tests.test_items import ITEM
 
@@ -17,19 +20,19 @@ PROOF = "It has my student card with the name Ann Lee inside."
 
 async def _item(client, **overrides):
     res = await client.post("/items", json={**ITEM, **overrides})
-    assert res.status_code == 201, res.text
+    assert res.status_code == status.HTTP_201_CREATED, res.text
     return res.json()
 
 
 async def _case(client, **overrides):
     res = await client.post("/recovery-cases", json={**CASE, **overrides})
-    assert res.status_code == 201, res.text
+    assert res.status_code == status.HTTP_201_CREATED, res.text
     return res.json()
 
 
 async def _get_case(client, case_id):
     res = await client.get(f"/recovery-cases/{case_id}")
-    assert res.status_code == 200, res.text
+    assert res.status_code == status.HTTP_200_OK, res.text
     return res.json()
 
 
@@ -38,7 +41,9 @@ async def test_case_crud_and_privacy(make_client):
     bob = await make_client("bob@example.com")
     anon = await make_client()
 
-    assert (await anon.post("/recovery-cases", json=CASE)).status_code == 401
+    assert (
+        await anon.post("/recovery-cases", json=CASE)
+    ).status_code == status.HTTP_401_UNAUTHORIZED
 
     case = await _case(ann)
     assert case["status"] == "searching"
@@ -49,18 +54,20 @@ async def test_case_crud_and_privacy(make_client):
 
     # Other users can't see, change or delete it (404, not 403: it's private).
     url = f"/recovery-cases/{case['id']}"
-    assert (await bob.get(url)).status_code == 404
-    assert (await bob.patch(url, json={"title": "Mine"})).status_code == 404
-    assert (await bob.delete(url)).status_code == 404
-    assert (await bob.get(f"{url}/matches")).status_code == 404
+    assert (await bob.get(url)).status_code == status.HTTP_404_NOT_FOUND
+    assert (
+        await bob.patch(url, json={"title": "Mine"})
+    ).status_code == status.HTTP_404_NOT_FOUND
+    assert (await bob.delete(url)).status_code == status.HTTP_404_NOT_FOUND
+    assert (await bob.get(f"{url}/matches")).status_code == status.HTTP_404_NOT_FOUND
 
     res = await ann.patch(url, json={"title": "Brown leather wallet"})
-    assert res.status_code == 200, res.text
+    assert res.status_code == status.HTTP_200_OK, res.text
     assert res.json()["title"] == "Brown leather wallet"
     assert res.json()["updated_at"] >= case["updated_at"]
 
-    assert (await ann.delete(url)).status_code == 204
-    assert (await ann.get(url)).status_code == 404
+    assert (await ann.delete(url)).status_code == status.HTTP_204_NO_CONTENT
+    assert (await ann.get(url)).status_code == status.HTTP_404_NOT_FOUND
 
 
 async def test_case_validation(make_client):
@@ -73,7 +80,7 @@ async def test_case_validation(make_client):
         {"description": "short"},
     ]:
         res = await ann.post("/recovery-cases", json={**CASE, **bad})
-        assert res.status_code == 422, (bad, res.text)
+        assert res.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT, (bad, res.text)
 
 
 async def test_matches_rank_likely_items_first(make_client):
@@ -108,7 +115,7 @@ async def test_matches_rank_likely_items_first(make_client):
     await _item(ann, title="Wallet I found myself")
 
     res = await ann.get(f"/recovery-cases/{case['id']}/matches")
-    assert res.status_code == 200, res.text
+    assert res.status_code == status.HTTP_200_OK, res.text
     matches = res.json()
     assert [m["item"]["id"] for m in matches] == [best["id"], weaker["id"]]
     assert matches[0]["score"] > matches[1]["score"]
@@ -128,7 +135,7 @@ async def test_claim_from_case_then_approval_recovers_it(make_client):
     claims_url = f"/recovery-cases/{case['id']}/claims"
 
     res = await ann.post(claims_url, json={"item_id": item["id"], "message": PROOF})
-    assert res.status_code == 201, res.text
+    assert res.status_code == status.HTTP_201_CREATED, res.text
     claim = res.json()
     assert claim["recovery_case_id"] == case["id"]
 
@@ -142,7 +149,7 @@ async def test_claim_from_case_then_approval_recovers_it(make_client):
     # One claim at a time per report.
     other = await _item(finder, title="Another wallet")
     res = await ann.post(claims_url, json={"item_id": other["id"], "message": PROOF})
-    assert res.status_code == 409
+    assert res.status_code == status.HTTP_409_CONFLICT
 
     # The finder sees the report alongside the claim.
     item_claims = (await finder.get(f"/items/{item['id']}/claims")).json()
@@ -155,7 +162,7 @@ async def test_claim_from_case_then_approval_recovers_it(make_client):
     }
 
     approved = await finder.post(f"/claims/{claim['id']}/approve")
-    assert approved.status_code == 200, approved.text
+    assert approved.status_code == status.HTTP_200_OK, approved.text
     assert approved.json()["recovery_case"]["id"] == case["id"]
 
     recovered = await _get_case(ann, case["id"])
@@ -165,10 +172,14 @@ async def test_claim_from_case_then_approval_recovers_it(make_client):
 
     # A recovered report is final.
     url = f"/recovery-cases/{case['id']}"
-    assert (await ann.patch(url, json={"closed": True})).status_code == 409
-    assert (await ann.patch(url, json={"title": "Changed"})).status_code == 409
+    assert (
+        await ann.patch(url, json={"closed": True})
+    ).status_code == status.HTTP_409_CONFLICT
+    assert (
+        await ann.patch(url, json={"title": "Changed"})
+    ).status_code == status.HTTP_409_CONFLICT
     res = await ann.post(claims_url, json={"item_id": other["id"], "message": PROOF})
-    assert res.status_code == 409
+    assert res.status_code == status.HTTP_409_CONFLICT
 
 
 async def test_rejection_and_withdrawal_reopen_the_search(make_client):
@@ -192,7 +203,9 @@ async def test_rejection_and_withdrawal_reopen_the_search(make_client):
         await ann.post(claims_url, json={"item_id": second["id"], "message": PROOF})
     ).json()
     assert (await _get_case(ann, case["id"]))["status"] == "claimed"
-    assert (await ann.delete(f"/claims/{claim['id']}")).status_code == 204
+    assert (
+        await ann.delete(f"/claims/{claim['id']}")
+    ).status_code == status.HTTP_204_NO_CONTENT
     assert (await _get_case(ann, case["id"]))["status"] == "searching"
 
 
@@ -243,7 +256,9 @@ async def test_close_and_reopen(make_client):
     claim = (
         await ann.post(f"{url}/claims", json={"item_id": item["id"], "message": PROOF})
     ).json()
-    assert (await ann.patch(url, json={"closed": True})).status_code == 409
+    assert (
+        await ann.patch(url, json={"closed": True})
+    ).status_code == status.HTTP_409_CONFLICT
     await ann.delete(f"/claims/{claim['id']}")
 
     closed = (await ann.patch(url, json={"closed": True})).json()
@@ -251,7 +266,7 @@ async def test_close_and_reopen(make_client):
     res = await ann.post(
         f"{url}/claims", json={"item_id": item["id"], "message": PROOF}
     )
-    assert res.status_code == 409
+    assert res.status_code == status.HTTP_409_CONFLICT
 
     reopened = (await ann.patch(url, json={"closed": False})).json()
     assert reopened["status"] == "searching" and reopened["closed_at"] is None
@@ -267,19 +282,19 @@ async def test_claim_rules_still_apply_from_a_case(make_client):
     claims_url = f"/recovery-cases/{case['id']}/claims"
 
     res = await ann.post(claims_url, json={"item_id": own["id"], "message": PROOF})
-    assert res.status_code == 409  # can't claim own item
+    assert res.status_code == status.HTTP_409_CONFLICT  # can't claim own item
     res = await ann.post(claims_url, json={"item_id": 9999, "message": PROOF})
-    assert res.status_code == 404
+    assert res.status_code == status.HTTP_404_NOT_FOUND
     res = await ann.post(claims_url, json={"item_id": item["id"], "message": "short"})
-    assert res.status_code == 422
+    assert res.status_code == status.HTTP_422_UNPROCESSABLE_CONTENT
     # Bob can't file a claim from Ann's report, via either endpoint.
     res = await bob.post(claims_url, json={"item_id": item["id"], "message": PROOF})
-    assert res.status_code == 404
+    assert res.status_code == status.HTTP_404_NOT_FOUND
     res = await bob.post(
         f"/items/{item['id']}/claims",
         json={"message": PROOF, "recovery_case_id": case["id"]},
     )
-    assert res.status_code == 404
+    assert res.status_code == status.HTTP_404_NOT_FOUND
     # Failed attempts left no claim behind.
     assert (await _get_case(ann, case["id"]))["claims"] == []
 
@@ -293,7 +308,7 @@ async def test_claim_from_item_page_can_link_a_case(make_client):
         f"/items/{item['id']}/claims",
         json={"message": PROOF, "recovery_case_id": case["id"]},
     )
-    assert res.status_code == 201, res.text
+    assert res.status_code == status.HTTP_201_CREATED, res.text
     assert (await _get_case(ann, case["id"]))["status"] == "claimed"
 
 
@@ -306,7 +321,9 @@ async def test_deleting_a_case_keeps_its_claims(make_client):
         f"/recovery-cases/{case['id']}/claims",
         json={"item_id": item["id"], "message": PROOF},
     )
-    assert (await ann.delete(f"/recovery-cases/{case['id']}")).status_code == 204
+    assert (
+        await ann.delete(f"/recovery-cases/{case['id']}")
+    ).status_code == status.HTTP_204_NO_CONTENT
 
     claims = (await finder.get(f"/items/{item['id']}/claims")).json()
     assert len(claims) == 1

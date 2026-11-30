@@ -197,6 +197,24 @@ Business rules: finders cannot claim their own items, returned items cannot be c
 
 Successful responses are returned as raw JSON objects. Errors use FastAPI's standard `{ "detail": ... }` shape.
 
+### HTTP status codes
+
+Code never writes a bare number: the backend uses the names from `fastapi.status` (e.g. `status.HTTP_401_UNAUTHORIZED`), the frontend uses `StatusCodes` from the `http-status-codes` package (e.g. `StatusCodes.UNAUTHORIZED`; 422 is `UNPROCESSABLE_ENTITY` there). What each code means in this API:
+
+| Code | Name (`fastapi.status`)          | When Foundly returns it                                                                                               |
+| ---- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| 200  | `HTTP_200_OK`                    | The request worked and the body holds the result                                                                      |
+| 201  | `HTTP_201_CREATED`               | Something new was created (user, item, claim, report, saved item); the body is the new resource                       |
+| 204  | `HTTP_204_NO_CONTENT`            | The request worked and there is nothing to return (delete, logout)                                                    |
+| 400  | `HTTP_400_BAD_REQUEST`           | A business rule was broken (`DomainError` without a more specific type)                                               |
+| 401  | `HTTP_401_UNAUTHORIZED`          | Not signed in: no cookie, expired or forged token, or wrong email/password at login                                   |
+| 403  | `HTTP_403_FORBIDDEN`             | Signed in, but not allowed to do this (e.g. editing someone else's item, reviewing a claim you didn't receive)        |
+| 404  | `HTTP_404_NOT_FOUND`             | The resource doesn't exist, or it's private to another user                                                           |
+| 409  | `HTTP_409_CONFLICT`              | Clashes with the current state: email already registered, claiming your own item, duplicate or already-reviewed claim |
+| 422  | `HTTP_422_UNPROCESSABLE_CONTENT` | The input failed validation (wrong field type, too short, bad password); `detail` lists each error                    |
+
+The full list with descriptions is on [MDN](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status).
+
 With `ENVIRONMENT=production` the API refuses to start unless `SECRET_KEY` is a random value of at least 32 characters, `COOKIE_SECURE=true`, and `CORS_ORIGINS` lists real origins (not `*`). `COOKIE_SAMESITE=none` always requires `COOKIE_SECURE=true`. In the deployed setup the frontend proxies `/api` to this service, so the cookie is first-party and `SameSite=Lax` is enough. See [Deployment](../README.md#deployment).
 
 ## Testing and linting
