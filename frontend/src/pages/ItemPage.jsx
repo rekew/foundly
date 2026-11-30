@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams } from 'react-router'
 
 import { useQueryClient } from '@tanstack/react-query'
+import { StatusCodes } from 'http-status-codes'
 import {
   ArrowLeft,
   Calendar,
@@ -281,7 +282,7 @@ export function ItemPage() {
 
   if (item.isLoading) return <LoadingState />
   if (item.isError) {
-    return item.error?.status === 404 ? (
+    return item.error?.status === StatusCodes.NOT_FOUND ? (
       <EmptyState
         title="Item not found"
         action={

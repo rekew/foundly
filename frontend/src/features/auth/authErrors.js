@@ -1,3 +1,5 @@
+import { StatusCodes } from 'http-status-codes'
+
 import { getErrorMessage } from '../../utils/errors'
 
 /**
@@ -5,16 +7,16 @@ import { getErrorMessage } from '../../utils/errors'
  * a field (`email`, `password`) or the whole form (`root`).
  */
 export function authErrorToForm(error, mode) {
-  if (error?.status === 401) {
+  if (error?.status === StatusCodes.UNAUTHORIZED) {
     return { field: 'root', message: 'Incorrect email or password.' }
   }
-  if (error?.status === 409) {
+  if (error?.status === StatusCodes.CONFLICT) {
     return {
       field: 'email',
       message: 'An account with this email already exists. Log in instead?',
     }
   }
-  if (error?.status === 422) {
+  if (error?.status === StatusCodes.UNPROCESSABLE_ENTITY) {
     const first = error.details?.detail?.[0]
     const field = first?.loc?.at(-1)
     if (field === 'email' || field === 'password') {

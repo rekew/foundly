@@ -58,6 +58,7 @@ All HTTP requests go through the shared Axios instance in `src/services/apiClien
 - `withCredentials` is enabled, so the backend's httpOnly auth cookie is sent automatically.
 - Responses resolve to the parsed response body.
 - Errors are always normalized to `ApiError` from `src/services/apiError.js`.
+- Compare `error.status` against `StatusCodes` from [`http-status-codes`](https://www.npmjs.com/package/http-status-codes) (`StatusCodes.NOT_FOUND`, not `404`). Each name carries its MDN description, so hovering it in the editor explains the code. What each code means in this API is listed in [backend/README.md](../backend/README.md#http-status-codes).
 - Axios `signal` is passed through, so requests can be cancelled with `AbortController`.
 
 Example service usage from `src/services/auth.service.js`:

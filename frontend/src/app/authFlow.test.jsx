@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { MemoryRouter, useLocation } from 'react-router'
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { StatusCodes } from 'http-status-codes'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import App from '../App'
@@ -59,7 +60,9 @@ function renderApp(url) {
 }
 
 const unauthorized = () =>
-  Object.assign(new Error('Not authenticated'), { status: 401 })
+  Object.assign(new Error('Not authenticated'), {
+    status: StatusCodes.UNAUTHORIZED,
+  })
 
 describe('authentication flows', () => {
   beforeEach(() => {

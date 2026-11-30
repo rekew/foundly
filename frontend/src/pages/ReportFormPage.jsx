@@ -1,5 +1,6 @@
 import { Navigate, useNavigate, useParams } from 'react-router'
 
+import { StatusCodes } from 'http-status-codes'
 import { toast } from 'sonner'
 
 import { LoadingState } from '@/components/common/LoadingState'
@@ -57,7 +58,7 @@ export function EditReportPage() {
 
   if (report.isLoading) return <LoadingState />
   if (report.isError) {
-    return report.error?.status === 404 ? (
+    return report.error?.status === StatusCodes.NOT_FOUND ? (
       <Navigate to="/reports" replace />
     ) : (
       <ErrorState error={report.error} onRetry={report.retry} />

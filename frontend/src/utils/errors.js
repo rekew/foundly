@@ -1,3 +1,5 @@
+import { StatusCodes } from 'http-status-codes'
+
 /** Turn an `ApiError` into a short message suitable for a toast or form. */
 export function getErrorMessage(error, fallback = 'Something went wrong') {
   if (!error) return fallback
@@ -19,5 +21,5 @@ export function getErrorMessage(error, fallback = 'Something went wrong') {
 }
 
 export function isUnauthorized(error) {
-  return error?.status === 401
+  return error?.status === StatusCodes.UNAUTHORIZED
 }

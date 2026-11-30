@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { StatusCodes } from 'http-status-codes'
 
 import { toApiError } from './apiError'
 
@@ -34,7 +35,10 @@ apiClient.interceptors.response.use(
   (error) => {
     const apiError = toApiError(error)
     const url = error.config?.url ?? ''
-    if (apiError.status === 401 && !url.startsWith('/auth/')) {
+    if (
+      apiError.status === StatusCodes.UNAUTHORIZED &&
+      !url.startsWith('/auth/')
+    ) {
       unauthorizedHandler?.(apiError)
     }
     return Promise.reject(apiError)

@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { StatusCodes } from 'http-status-codes'
 
 import { useFetch } from '../../hooks/useFetch'
 import * as casesService from '../../services/recoveryCases.service'
@@ -24,7 +25,8 @@ export function useRecoveryCase(id) {
   return useFetch({
     queryKey: caseKeys.detail(id),
     queryFn: ({ signal }) => casesService.getRecoveryCaseById(id, { signal }),
-    retry: (count, error) => error?.status !== 404 && count < 2,
+    retry: (count, error) =>
+      error?.status !== StatusCodes.NOT_FOUND && count < 2,
   })
 }
 

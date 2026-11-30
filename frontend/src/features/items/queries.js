@@ -3,6 +3,7 @@ import {
   useMutation,
   useQueryClient,
 } from '@tanstack/react-query'
+import { StatusCodes } from 'http-status-codes'
 
 import { useFetch } from '../../hooks/useFetch'
 import * as itemsService from '../../services/items.service'
@@ -36,7 +37,8 @@ export function useItem(id) {
   return useFetch({
     queryKey: itemKeys.detail(id),
     queryFn: ({ signal }) => itemsService.getItemById(id, { signal }),
-    retry: (count, error) => error?.status !== 404 && count < 2,
+    retry: (count, error) =>
+      error?.status !== StatusCodes.NOT_FOUND && count < 2,
   })
 }
 

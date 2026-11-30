@@ -7,6 +7,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react'
+import { StatusCodes } from 'http-status-codes'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import * as claimsService from '../services/claims.service'
@@ -245,7 +246,9 @@ describe('ReportPage workflow', () => {
 
   it('shows a not-found state for unknown or private reports', async () => {
     casesService.getRecoveryCaseById.mockRejectedValue(
-      Object.assign(new Error('Lost item report not found'), { status: 404 }),
+      Object.assign(new Error('Lost item report not found'), {
+        status: StatusCodes.NOT_FOUND,
+      }),
     )
     renderAt('/reports/999')
     expect(await screen.findByText('Report not found')).toBeTruthy()
